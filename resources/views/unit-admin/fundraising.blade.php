@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Fundraising')
 @section('page_title', 'Fundraising Campaigns')
 
@@ -80,7 +80,7 @@
                 </select>
 
                 <form id="campaignStatusForm{{ $c->id }}" method="POST"
-                      action="{{ route('unit-admin.fundraising.status') }}" style="display:none">
+                      action="{{ route(($rp ?? 'unit-admin.') . 'fundraising.status') }}" style="display:none">
                   @csrf
                   <input type="hidden" name="id" value="{{ $c->id }}">
                   <input type="hidden" name="status" id="campaignStatusVal{{ $c->id }}">
@@ -92,7 +92,7 @@
                   <div class="ab ed" onclick="editCampaign({{ $c->id }})" title="Edit">
                     <i class="fas fa-edit"></i>
                   </div>
-                  <form method="POST" action="{{ route('unit-admin.fundraising.delete') }}"
+                  <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'fundraising.delete') }}"
                         style="display:inline"
                         onsubmit="return confirm('Delete {{ addslashes($c->title) }}?')">
                     @csrf @method('DELETE')
@@ -127,7 +127,7 @@
         <span class="mt2">Create New Campaign</span>
         <div class="mc3" onclick="resetAddCampaignModal(); cm('addCampaignM')"><i class="fas fa-times"></i></div>
       </div>
-      <form method="POST" action="{{ route('unit-admin.fundraising.store') }}" enctype="multipart/form-data" id="addCampaignForm">
+      <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'fundraising.store') }}" enctype="multipart/form-data" id="addCampaignForm">
         @csrf
 
         @if ($errors->any() && old('form') === 'create')
@@ -196,7 +196,7 @@
         <span class="mt2">Edit Campaign</span>
         <div class="mc3" onclick="resetEditCampaignModal(); cm('editCampaignM')"><i class="fas fa-times"></i></div>
       </div>
-      <form method="POST" action="{{ route('unit-admin.fundraising.update') }}" enctype="multipart/form-data" id="editCampaignForm">
+      <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'fundraising.update') }}" enctype="multipart/form-data" id="editCampaignForm">
         @csrf
 
         @if ($errors->any() && old('form') === 'edit')
@@ -281,7 +281,7 @@ function resetEditCampaignModal() {
 
 function editCampaign(id) {
     resetEditCampaignModal(); // clear any stale data before the fetch resolves
-    fetch(`{{ url('/unit-admin/fundraising') }}/${id}/detail`)
+    fetch(`{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/fundraising') }}/${id}/detail`)
         .then(r => r.json())
         .then(c => {
             document.getElementById('editCampaignId').value       = id;

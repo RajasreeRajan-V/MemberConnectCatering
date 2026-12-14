@@ -18,6 +18,10 @@ use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\RenewalApiController;
 use App\Http\Controllers\APIDistrictAdmin\DistrictAdminApiController;
+use App\Http\Controllers\MemberPartnerController;
+use App\Http\Controllers\MemberReminderController;
+use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\AdvertisementController;
 
 // ═════════════════════════════════
 // PUBLIC ROUTES
@@ -33,6 +37,8 @@ Route::post('/v2/login',
     
 Route::post('/register',
     [MemberController::class, 'register']);
+Route::post('/member/registration-status',
+    [MemberController::class, 'registrationStatus']);
 Route::post('/forgot-password',
     [AuthController::class, 'forgotPassword']);
 Route::post('/reset-password',
@@ -50,8 +56,12 @@ Route::get('/states',
     [LocationController::class, 'getStates']);
 Route::get('/districts',
     [LocationController::class, 'getDistricts']);   // GET, no body (Kerala fixed)
+Route::post('/meghalas',
+    [LocationController::class, 'getMeghalas']);    // POST, body: { "district_id": 7 }
+Route::post('/zones',
+    [LocationController::class, 'getZones']);       // POST, body: { "meghala_id": 12 }
 Route::post('/units',
-    [LocationController::class, 'getUnits']);       // POST, body: { "district_id": 1 }
+    [LocationController::class, 'getUnits']);       // legacy alias
 
 
 
@@ -115,6 +125,36 @@ Route::post('/member/unit-members',
         [MemberController::class, 'getProfile']);
     Route::post('/member/profile/update',
         [MemberController::class, 'updateProfile']);
+
+    // ── PARTNERS CRUD ──
+    Route::get('/member/partners',
+        [MemberPartnerController::class, 'index']);
+    Route::post('/member/partners',
+        [MemberPartnerController::class, 'store']);
+    Route::post('/member/partners/update',
+        [MemberPartnerController::class, 'update']);
+    Route::post('/member/partners/delete',
+        [MemberPartnerController::class, 'destroy']);
+
+    // ── REMINDERS CRUD ──
+    Route::get('/member/reminders',
+        [MemberReminderController::class, 'index']);
+    Route::post('/member/reminders',
+        [MemberReminderController::class, 'store']);
+    Route::post('/member/reminders/update',
+        [MemberReminderController::class, 'update']);
+    Route::post('/member/reminders/delete',
+        [MemberReminderController::class, 'destroy']);
+
+    // ── ANNOUNCEMENTS ──
+    Route::get('/announcements',
+        [AnnouncementController::class, 'index']);
+    Route::post('/announcements/read',
+        [AnnouncementController::class, 'markRead']);
+
+    // ── ADVERTISEMENTS ──
+    Route::get('/advertisements',
+        [AdvertisementController::class, 'index']);
 
     // ── MEMBER STATUS (quick check) ──
     Route::get('/member/status',

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Announcement;
+use App\Models\AnnouncementRead;
 use App\Models\DistrictAdmin;
 use App\Models\GalleryImage;
 use App\Models\MemberProfile;
@@ -68,5 +70,44 @@ class ContentVisibility
         }
 
         return $query->count();   // never seen the gallery = everything is unread
+    }
+
+    public function announcements(int $userId)
+    {
+        [$profile] = $this->scope($userId);
+
+        return Announcement::where('is_active', true)
+            ->where(function ($q) use ($profile) {
+                $q->where('target_type', 'all')
+                  ->orWhereNull('target_type');
+
+                if ($profile) {
+                    if ($profile->district_id) {
+                        $q->orWhere(function ($dq) use ($profile) {
+                            $dq->where('target_type', 'district')
+                               ->where('district_id', $profile->district_id);
+                        });
+                    }
+                    if ($profile->unit_id) {
+                        $q->orWhere(function ($uq) use ($profile) {
+                            $uq->where('target_type', 'meghala')
+                               ->where('unit_id', $profile->unit_id);
+                        });
+                    }
+                    if ($profile->zone_id) {
+                        $q->orWhere(function ($zq) use ($profile) {
+                            $zq->where('target_type', 'zone')
+                               ->where('zone_id', $profile->zone_id);
+                        });
+                    }
+                }
+            });
+    }
+
+    public function unreadAnnouncementsCount(int $userId): int
+    {
+        return $this->announcements($userId)
+            ->whereNotIn('id', AnnouncementRead::where('user_id', $userId)->select('announcement_id'))
+            ->count();
     }
 }

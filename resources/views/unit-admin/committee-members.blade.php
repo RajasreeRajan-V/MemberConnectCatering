@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Committee Members')
 @section('page_title', $committee->name . ' — Members')
 
@@ -11,7 +11,7 @@
       <button class="btn bp bsm" onclick="om('addMemberModal')">
         <i class="fas fa-plus"></i> Add Member
       </button>
-      <a href="{{ route('unit-admin.committees') }}" class="btn bo bsm">
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'committees') }}" class="btn bo bsm">
         <i class="fas fa-arrow-left"></i> Back to Committees
       </a>
     </div>
@@ -50,7 +50,7 @@
                   <i class="fas fa-pen"></i>
                 </button>
 
-                <form action="{{ route('unit-admin.committees.members.remove') }}" method="POST" style="display:inline;"
+                <form action="{{ route(($rp ?? 'unit-admin.') . 'committees.members.remove') }}" method="POST" style="display:inline;"
                   onsubmit="return confirm('Remove this member from the committee?')">
                   @csrf
                   <input type="hidden" name="committee_id" value="{{ $committee->id }}">
@@ -77,7 +77,7 @@
       <div class="mt2">Add Member</div>
       <div class="mc3" onclick="cm('addMemberModal')"><i class="fas fa-times"></i></div>
     </div>
-    <form action="{{ route('unit-admin.committees.members.add') }}" method="POST">
+    <form action="{{ route(($rp ?? 'unit-admin.') . 'committees.members.add') }}" method="POST">
       @csrf
       <input type="hidden" name="committee_id" value="{{ $committee->id }}">
       <div class="fgrid c1">
@@ -115,7 +115,7 @@
       <div class="mt2">Edit Role</div>
       <div class="mc3" onclick="cm('editRoleModal')"><i class="fas fa-times"></i></div>
     </div>
-    <form action="{{ route('unit-admin.committees.members.update-role') }}" method="POST">
+    <form action="{{ route(($rp ?? 'unit-admin.') . 'committees.members.update-role') }}" method="POST">
       @csrf
       <input type="hidden" name="committee_id" value="{{ $committee->id }}">
       <input type="hidden" name="member_profile_id" id="edit_role_member_id">

@@ -499,7 +499,7 @@ function loadReport(name) {
             <thead>
               <tr>
                 <th>#</th><th>Member</th><th>Phone</th>
-                <th class="hide-mobile">Taluk</th>
+                <th class="hide-mobile">Meghala</th>
                 <th class="hide-mobile">Organization</th>
                 <th>Status</th><th>Registered</th>
               </tr>

@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>Fumma District Admin - @yield('title')</title>
+  <title>ServeNet District Admin - @yield('title')</title>
   <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
@@ -377,7 +377,7 @@
     <div class="sl">
       <div class="sl-row">
         <div class="sl-icon">🎓</div>
-        <span class="sl-text">Fumma</span>
+        <span class="sl-text">ServeNet</span>
       </div>
       <div class="sl-sub">District Admin Panel</div>
     </div>
@@ -398,13 +398,21 @@
       <div class="ns">Location</div>
       <a class="ni {{ request()->routeIs('district-admin.units*') ? 'active' : '' }}"
          href="{{ route('district-admin.units') }}" onclick="closeSidebar()">
-        <i class="fas fa-building"></i>Taluk
+        <i class="fas fa-building"></i>Meghala
+      </a>
+      <a class="ni {{ request()->routeIs('district-admin.zones*') ? 'active' : '' }}"
+         href="{{ route('district-admin.zones') }}" onclick="closeSidebar()">
+        <i class="fas fa-map-pin"></i>Zones
       </a>
 
       <div class="ns">Management</div>
       <a class="ni {{ request()->routeIs('district-admin.unit-admins*') ? 'active' : '' }}"
          href="{{ route('district-admin.unit-admins') }}" onclick="closeSidebar()">
-        <i class="fas fa-user-shield"></i>Taluk Admins
+        <i class="fas fa-user-shield"></i>Meghala Admins
+      </a>
+      <a class="ni {{ request()->routeIs('district-admin.zone-admins*') ? 'active' : '' }}"
+         href="{{ route('district-admin.zone-admins') }}" onclick="closeSidebar()">
+        <i class="fas fa-map-marker"></i>Zone Admins
       </a>
       <a class="ni {{ request()->routeIs('district-admin.members*') ? 'active' : '' }}"
          href="{{ route('district-admin.members') }}" onclick="closeSidebar()">
@@ -419,6 +427,10 @@
       <a class="ni {{ request()->routeIs('district-admin.news*') ? 'active' : '' }}"
          href="{{ route('district-admin.news') }}" onclick="closeSidebar()">
         <i class="fas fa-newspaper"></i>News
+      </a>
+      <a class="ni {{ request()->routeIs('district-admin.announcements*') ? 'active' : '' }}"
+         href="{{ route('district-admin.announcements') }}" onclick="closeSidebar()">
+        <i class="fas fa-bullhorn"></i>Announcements
       </a>
       <a class="ni {{ request()->routeIs('district-admin.events*') ? 'active' : '' }}"
          href="{{ route('district-admin.events') }}" onclick="closeSidebar()">

@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Reports')
 @section('page_title', 'Reports')
 
@@ -163,7 +163,7 @@
   <div class="card">
     <div class="ch">
       <div class="ct"><i class="fas fa-hand-holding-heart"></i> Fundraising Overview</div>
-      <a href="{{ route('unit-admin.fundraising') }}" class="btn bo bsm">
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'fundraising') }}" class="btn bo bsm">
         <i class="fas fa-arrow-right"></i> Manage Campaigns
       </a>
     </div>
@@ -214,7 +214,7 @@
   <div class="card">
     <div class="ch">
       <div class="ct"><i class="fas fa-users-rectangle"></i> Committees Overview</div>
-      <a href="{{ route('unit-admin.committees') }}" class="btn bo bsm">
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'committees') }}" class="btn bo bsm">
         <i class="fas fa-arrow-right"></i> Manage Committees
       </a>
     </div>
@@ -256,7 +256,7 @@
   <div class="card">
     <div class="ch">
       <div class="ct"><i class="fas fa-receipt"></i> Other Fees Overview</div>
-      <a href="{{ route('unit-admin.other-fees') }}" class="btn bo bsm">
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'other-fees') }}" class="btn bo bsm">
         <i class="fas fa-arrow-right"></i> Manage Fees
       </a>
     </div>
@@ -282,7 +282,7 @@
             <tr>
               <td class="mn">{{ $f->title }}</td>
               <td style="color:var(--text-dim)">₹{{ number_format($f->amount, 2) }}</td>
-              <td><a href="{{ route('unit-admin.other-fees.payers', $f->id) }}" class="ca">{{ $f->payments_count }}</a></td>
+              <td><a href="{{ route(($rp ?? 'unit-admin.') . 'other-fees.payers', $f->id) }}" class="ca">{{ $f->payments_count }}</a></td>
               <td style="color:var(--text-dim)">{{ $f->due_date?->format('d M Y') ?? '—' }}</td>
               <td><span class="badge {{ $f->is_active ? 'bap' : 'brj' }}">{{ $f->is_active ? 'ACTIVE' : 'INACTIVE' }}</span></td>
             </tr>
@@ -300,7 +300,7 @@
   <div class="card">
     <div class="ch">
       <div class="ct"><i class="fas fa-piggy-bank"></i> Schemes Overview</div>
-      <a href="{{ route('unit-admin.schemes') }}" class="btn bo bsm">
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'schemes') }}" class="btn bo bsm">
         <i class="fas fa-arrow-right"></i> Manage Schemes
       </a>
     </div>
@@ -331,7 +331,7 @@
               <td class="mn">{{ $s->title }}</td>
               <td style="color:var(--text-dim)">₹{{ number_format($s->amount, 2) }}</td>
               <td style="color:var(--text-dim)">{{ $s->members_count }}</td>
-              <td><a href="{{ route('unit-admin.schemes.payers', $s->id) }}" class="ca">{{ $s->dues_count }}</a></td>
+              <td><a href="{{ route(($rp ?? 'unit-admin.') . 'schemes.payers', $s->id) }}" class="ca">{{ $s->dues_count }}</a></td>
               <td><span class="badge {{ $s->is_active ? 'bap' : 'brj' }}">{{ $s->is_active ? 'ACTIVE' : 'INACTIVE' }}</span></td>
             </tr>
           @empty
@@ -452,7 +452,7 @@ function loadReport(name) {
   fEl.style.display = 'none';
   bEl.innerHTML = '<div style="padding:28px;text-align:center;color:var(--text-dim);"><i class="fas fa-spinner fa-spin" style="font-size:18px;"></i></div>';
 
-  fetch(`{{ url('/unit-admin/reports/preview') }}?${params}`, {
+  fetch(`{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/reports/preview') }}?${params}`, {
     method: 'GET',
     credentials: 'same-origin',
     headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' }
@@ -540,7 +540,7 @@ function downloadReport(name) {
   const f = getReportFilters(name);
   const params = new URLSearchParams();
   Object.entries(f).forEach(([k,v]) => { if (v) params.append(k,v); });
-  window.location.href = `{{ url('/unit-admin/reports/download') }}?${params}`;
+  window.location.href = `{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/reports/download') }}?${params}`;
 }
 
 // ── Auto-load the default tab's data on page load, since "Member by Status"

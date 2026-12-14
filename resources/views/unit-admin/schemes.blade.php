@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Schemes')
 @section('page_title', 'Schemes')
 
@@ -43,7 +43,7 @@
               </button>
             </td>
             <td>
-              <a href="{{ route('unit-admin.schemes.payers', $scheme->id) }}" class="ca">
+              <a href="{{ route(($rp ?? 'unit-admin.') . 'schemes.payers', $scheme->id) }}" class="ca">
                 {{ $scheme->dues_count }} dues
               </a>
             </td>
@@ -59,7 +59,7 @@
                   <i class="fas fa-pen"></i>
                 </button>
 
-                <form action="{{ route('unit-admin.schemes.toggle') }}" method="POST" style="display:inline;">
+                <form action="{{ route(($rp ?? 'unit-admin.') . 'schemes.toggle') }}" method="POST" style="display:inline;">
                   @csrf
                   @method('PUT')
                   <input type="hidden" name="id" value="{{ $scheme->id }}">
@@ -68,7 +68,7 @@
                   </button>
                 </form>
 
-                <form action="{{ route('unit-admin.schemes.delete') }}" method="POST" style="display:inline;"
+                <form action="{{ route(($rp ?? 'unit-admin.') . 'schemes.delete') }}" method="POST" style="display:inline;"
                   onsubmit="return confirm('Delete this scheme?')">
                   @csrf
                   @method('DELETE')
@@ -95,7 +95,7 @@
       <div class="mt2">New Scheme</div>
       <div class="mc3" onclick="cm('createSchemeModal')"><i class="fas fa-times"></i></div>
     </div>
-    <form action="{{ route('unit-admin.schemes.store') }}" method="POST">
+    <form action="{{ route(($rp ?? 'unit-admin.') . 'schemes.store') }}" method="POST">
       @csrf
       <input type="hidden" name="form_type" value="create_scheme">
 
@@ -199,7 +199,7 @@
       <div class="mt2">Edit Scheme</div>
       <div class="mc3" onclick="cm('editSchemeModal')"><i class="fas fa-times"></i></div>
     </div>
-    <form action="{{ route('unit-admin.schemes.update') }}" method="POST">
+    <form action="{{ route(($rp ?? 'unit-admin.') . 'schemes.update') }}" method="POST">
       @csrf
       @method('PUT')
       <input type="hidden" name="form_type" value="edit_scheme">
@@ -339,7 +339,7 @@ function filterMemberList(containerId, query) {
 }
 
 function editScheme(id) {
-  fetch(`{{ url('/unit-admin/schemes') }}/${id}/detail`)
+  fetch(`{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/schemes') }}/${id}/detail`)
     .then(res => res.json())
     .then(data => {
       document.getElementById('edit_scheme_id').value = id;
@@ -363,7 +363,7 @@ function editScheme(id) {
 }
 
 function viewSchemeMembers(id) {
-  fetch(`{{ url('/unit-admin/schemes') }}/${id}/detail`)
+  fetch(`{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/schemes') }}/${id}/detail`)
     .then(res => res.json())
     .then(data => {
       const list = document.getElementById('viewMembersList');

@@ -1,14 +1,14 @@
 @extends('layouts.admin')
 @section('title', 'Units')
-@section('page_title', 'Taluk')
+@section('page_title', 'Meghala')
 
 @section('content')
 
 <div class="card">
   <div class="ch">
-    <div class="ct"><i class="fas fa-building"></i>All Taluk</div>
+    <div class="ct"><i class="fas fa-building"></i>All Meghala</div>
     <button class="btn bp bsm" onclick="resetAddUnitModal(); om('addUnitM')">
-      <i class="fas fa-plus"></i>Add Taluk
+      <i class="fas fa-plus"></i>Add Meghala
     </button>
   </div>
   <div class="tw">
@@ -16,7 +16,7 @@
       <thead>
         <tr>
           <th>#</th>
-          <th>Taluk Name</th>
+          <th>Meghala Name</th>
           <th>District</th>
           @unless($fixedState)
             <th>State</th>
@@ -64,7 +64,7 @@
         <tr>
           <td colspan="{{ $fixedState ? 4 : 5 }}"
             style="text-align:center;color:var(--text-dim);padding:30px;">
-            No taluk yet
+            No meghala yet
           </td>
         </tr>
         @endforelse
@@ -76,7 +76,7 @@
 <div id="addUnitM" class="mo">
   <div class="md">
     <div class="mh">
-      <span class="mt2">Add Taluk</span>
+      <span class="mt2">Add Meghala</span>
       <div class="mc3" onclick="resetAddUnitModal(); cm('addUnitM')">
         <i class="fas fa-times"></i>
       </div>
@@ -134,20 +134,20 @@
           </div>
         @endif
         <div class="fg">
-          <label>Taluk Name</label>
+          <label>Meghala Name</label>
           <input type="text" name="name" id="addUnitName"
                  maxlength="100"
                  pattern="[A-Za-z\s'\-]+"
                  title="Letters, spaces, hyphens and apostrophes only"
                  value="{{ old('form') === 'create' ? old('name') : '' }}"
-                 placeholder="Enter Taluk name" required>
+                 placeholder="Enter Meghala name" required>
         </div>
       </div>
       <div class="ff">
         <button type="button" class="btn bo"
                 onclick="resetAddUnitModal(); cm('addUnitM')">Cancel</button>
         <button type="submit" class="btn bp">
-          <i class="fas fa-plus"></i>Add Taluk
+          <i class="fas fa-plus"></i>Add Meghala
         </button>
       </div>
     </form>
@@ -157,7 +157,7 @@
 <div id="editUnitM" class="mo">
   <div class="md">
     <div class="mh">
-      <span class="mt2">Edit Taluk</span>
+      <span class="mt2">Edit Meghala</span>
       <div class="mc3" onclick="resetEditUnitModal(); cm('editUnitM')">
         <i class="fas fa-times"></i>
       </div>
@@ -182,7 +182,7 @@
 
       <div class="fgrid c1">
         <div class="fg">
-          <label>Taluk Name</label>
+          <label>Meghala Name</label>
           <input type="text" name="name"
                  id="editUnitName"
                  maxlength="100"

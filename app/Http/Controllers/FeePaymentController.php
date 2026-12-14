@@ -16,6 +16,7 @@ use App\Models\SchemeFeeDue;
 use App\Models\MonthlyFeeSetting;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class FeePaymentController extends Controller
@@ -209,25 +210,50 @@ class FeePaymentController extends Controller
 
         $pendingScheme = $pendingSchemeDues->sum(fn ($d) => (float) $d->amount);
 
+        $regTotal = (float) ($profile->total_registration_fee ?? 0);
+        $regPaid  = (float) ($profile->registration_fee_paid ?? 0);
+        $regDue   = strtoupper((string) $profile->registration_fee_status) === 'PAID'
+            ? 0.0
+            : max(0.0, $regTotal - $regPaid);
+
+        $pendingTotal = $pendingMonthly + $pendingOther + $pendingScheme + $regDue;
+
         $dueItemsCount = MonthlyFeeDue::where('member_profile_id', $profile->id)
                 ->whereIn('status', ['DUE', 'OVERDUE'])->count()
             + $pendingOtherPayments->count()
-            + $pendingSchemeDues->count();
+            + $pendingSchemeDues->count()
+            + ($regDue > 0 ? 1 : 0);
+
+        $regFeeConfig = \App\Models\RegistrationFee::latest()->first();
+        $partnerCount = $profile->partners()->count();
+        $partnerFeeEach = $regFeeConfig ? (float) ($regFeeConfig->partner_amount ?? 1000) : 1000.0;
 
         return ApiResponse::success([
             'summary' => [
-                'total_paid'      => (string) $totalPaid,
-                'pending_dues'    => (string) ($pendingMonthly + $pendingOther + $pendingScheme),
+                'total_paid'      => (string) (int) $totalPaid,
+                'pending_dues'    => (string) (int) $pendingTotal,
                 'due_items_count' => (string) $dueItemsCount,
             ],
             'monthly_fee' => [
-                'id'       => 'mf' . $monthlyDue->id,
-                'title'    => $feeSetting->title,
-                'amount'   => (string) $monthlyDue->amount,
+                'id'       => 'mf_' . $monthlyDue->due_date->format('Y_m'),
+                'amount'   => (string) (int) $monthlyDue->amount,
                 'due_date' => $monthlyDue->due_date->format('Y-m-d'),
-                'status'   => $monthlyDue->status,
+                'status'   => $monthlyDue->status === 'PAID' ? 'PAID' : 'PENDING',
             ],
-        ], 'Payment overview fetched successfully.');
+            'registration_fee' => [
+                'id'               => 'reg_fee_' . $profile->id,
+                'member_fee'       => (string) (int) ($profile->member_fee ?? $regFeeConfig?->amount ?? 0),
+                'partner_count'    => (string) $partnerCount,
+                'partner_fee_each' => (string) (int) $partnerFeeEach,
+                'total_amount'     => (string) (int) $regTotal,
+                'paid_amount'      => (string) (int) $regPaid,
+                'due_amount'       => (string) (int) $regDue,
+                'status'           => (string) ($profile->registration_fee_status ?? 'PENDING'),
+                'paid_date'        => $profile->registration_fee_paid_date
+                    ? $profile->registration_fee_paid_date->format('Y-m-d')
+                    : '',
+            ],
+        ], 'Payments overview fetched');
     }
 
     // ─────────────────────────────────
@@ -307,14 +333,31 @@ class FeePaymentController extends Controller
         $feeSetting = MonthlyFeeSetting::current();
         $scope      = $this->creatorScope($profile);
 
+        $regTotal = (float) ($profile->total_registration_fee ?? 0);
+        $regPaid  = (float) ($profile->registration_fee_paid ?? 0);
+        $regDue   = strtoupper((string) $profile->registration_fee_status) === 'PAID'
+            ? 0.0
+            : max(0.0, $regTotal - $regPaid);
+
+        $regItems = collect();
+        if ($regDue > 0) {
+            $regItems->push([
+                'type'     => 'registration',
+                'id'       => 'reg_fee_' . $profile->id,
+                'title'    => 'Member & Partner Registration Fee',
+                'amount'   => (string) (int) $regDue,
+                'due_date' => $profile->created_at ? $profile->created_at->copy()->addDays(15)->format('Y-m-d') : Carbon::today()->addDays(7)->format('Y-m-d'),
+            ]);
+        }
+
         $monthlyItems = MonthlyFeeDue::where('member_profile_id', $profile->id)
             ->whereIn('status', ['DUE', 'OVERDUE'])
             ->get()
             ->map(fn ($d) => [
                 'type'     => 'monthly',
-                'id'       => 'mf' . $d->id,
-                'title'    => $feeSetting->title,
-                'amount'   => (string) $d->amount,
+                'id'       => 'mf_' . $d->due_date->format('Y_m'),
+                'title'    => 'Monthly Membership Fee - ' . $d->due_date->format('M Y'),
+                'amount'   => (string) (int) $d->amount,
                 'due_date' => $d->due_date->format('Y-m-d'),
             ]);
 
@@ -346,13 +389,13 @@ class FeePaymentController extends Controller
                 'due_date' => $d->due_date->format('Y-m-d'),
             ]);
 
-        $items    = $monthlyItems->concat($otherItems)->concat($schemeItems)->values();
+        $items    = $regItems->concat($monthlyItems)->concat($otherItems)->concat($schemeItems)->values();
         $totalDue = $items->sum(fn ($i) => (float) $i['amount']);
 
         return ApiResponse::success([
-            'total_due' => (string) $totalDue,
+            'total_due' => (string) (int) $totalDue,
             'items'     => $items,
-        ], 'Dues fetched successfully.');
+        ], 'Dues fetched');
     }
 
     // ─────────────────────────────────
@@ -361,9 +404,9 @@ class FeePaymentController extends Controller
     public function confirm(Request $request)
     {
         $request->validate([
-            'type'                   => 'required|in:1,2,3,4',
+            'type'                   => 'required|in:1,2,3,4,5',
             'reference_id'           => 'required|string',
-            'amount'                 => 'required|numeric|min:0',
+            'amount'                 => 'required|numeric|min:1',
             'payment_method'         => 'required|string',
             'gateway_transaction_id' => 'required|string',
         ]);
@@ -371,19 +414,104 @@ class FeePaymentController extends Controller
         $profile = $this->profileOrFail();
         $type    = (int) $request->type;
 
+        // Idempotent guard: prevent duplicate payment processing by gateway_transaction_id
+        $existingTx = PaymentTransaction::where('gateway_transaction_id', $request->gateway_transaction_id)->first();
+        if ($existingTx) {
+            return ApiResponse::success([
+                'transaction_id' => 'TXN-' . $existingTx->paid_date->format('Y') . '-' . str_pad((string) $existingTx->id, 4, '0', STR_PAD_LEFT),
+                'type'           => (string) $existingTx->type,
+                'reference_id'   => $existingTx->reference_id,
+                'title'          => $existingTx->title,
+                'amount'         => (string) (int) $existingTx->amount,
+                'method'         => $existingTx->method,
+                'date'           => $existingTx->paid_date->format('Y-m-d'),
+                'paid_date'      => $existingTx->paid_date->format('Y-m-d'),
+                'status'         => 'PAID',
+            ], 'Payment already confirmed');
+        }
+
         return match ($type) {
             1 => $this->confirmMonthly($request, $profile),
             2 => $this->confirmOther($request, $profile),
             3 => $this->confirmFundraising($request, $profile),
             4 => $this->confirmScheme($request, $profile),
+            5 => $this->confirmRegistration($request, $profile),
         };
+    }
+
+    private function confirmRegistration(Request $request, MemberProfile $profile)
+    {
+        $expectedRef = 'reg_fee_' . $profile->id;
+        if ($request->reference_id !== $expectedRef) {
+            return ApiResponse::error('Invalid registration fee reference for this member.', 403);
+        }
+
+        $total = (float) ($profile->total_registration_fee ?? 0);
+        $paid  = (float) ($profile->registration_fee_paid ?? 0);
+        $due   = max(0.0, $total - $paid);
+
+        if ($due <= 0 || strtoupper((string) $profile->registration_fee_status) === 'PAID') {
+            return ApiResponse::error('Registration fee is already fully paid.', 400);
+        }
+
+        $amount = round((float) $request->amount, 2);
+        if ($amount > $due) {
+            return ApiResponse::error("Amount exceeds remaining registration due (₹{$due}).", 422);
+        }
+
+        return DB::transaction(function () use ($request, $profile, $total, $paid, $amount) {
+            $newPaid   = round($paid + $amount, 2);
+            $newStatus = $newPaid >= $total ? 'PAID' : 'PARTIAL';
+            $today     = Carbon::today();
+
+            $profile->update([
+                'registration_fee_paid'      => $newPaid,
+                'registration_fee_status'    => $newStatus,
+                'registration_fee_paid_date' => $today,
+            ]);
+
+            $title = 'Member & Partner Registration Fee';
+
+            $tx = PaymentTransaction::create([
+                'user_id'                => auth()->id(),
+                'type'                   => 5,
+                'reference_id'           => 'reg_fee_' . $profile->id,
+                'title'                  => $title,
+                'amount'                 => $amount,
+                'method'                 => $request->payment_method,
+                'gateway_transaction_id' => $request->gateway_transaction_id,
+                'status'                 => 'SUCCESS',
+                'paid_date'              => $today,
+            ]);
+
+            $txnCode = 'TXN-' . $today->format('Y') . '-' . str_pad((string) $tx->id, 4, '0', STR_PAD_LEFT);
+
+            return ApiResponse::success([
+                'transaction_id' => $txnCode,
+                'type'           => '5',
+                'reference_id'   => $tx->reference_id,
+                'title'          => $tx->title,
+                'amount'         => (string) (int) $tx->amount,
+                'method'         => $tx->method,
+                'date'           => $tx->paid_date->format('Y-m-d'),
+                'paid_date'      => $today->format('Y-m-d'),
+                'status'         => $newStatus,
+            ], 'Payment confirmed');
+        });
     }
 
     private function confirmMonthly(Request $request, MemberProfile $profile)
     {
-        $id  = (int) substr($request->reference_id, 2); // strip "mf"
-        $due = MonthlyFeeDue::where('id', $id)
-            ->where('member_profile_id', $profile->id)->firstOrFail();
+        $ref = $request->reference_id;
+        if (preg_match('/^mf_(\d{4})_(\d{2})$/', $ref, $m)) {
+            $due = MonthlyFeeDue::where('member_profile_id', $profile->id)
+                ->where('month_year', $m[1] . '-' . $m[2])
+                ->firstOrFail();
+        } else {
+            $id  = (int) substr($ref, 2); // strip "mf"
+            $due = MonthlyFeeDue::where('id', $id)
+                ->where('member_profile_id', $profile->id)->firstOrFail();
+        }
 
         if ($due->status === 'PAID') {
             return ApiResponse::error('This due has already been paid.', 400);
@@ -560,33 +688,29 @@ class FeePaymentController extends Controller
         $perPage = max(1, (int) $request->query('limit', 20));
         $page    = max(1, (int) $request->query('page', 1));
 
-        $typeMap = [2 => 1, 3 => 2, 4 => 3, 5 => 4]; // history filter -> PaymentTransaction.type
-
         $query = PaymentTransaction::where('user_id', auth()->id())
             ->where('status', 'SUCCESS')
             ->latest();
 
-        if ($filter !== 1 && isset($typeMap[$filter])) {
-            $query->where('type', $typeMap[$filter]);
+        if ($filter !== 1) {
+            $query->where('type', $filter);
         }
 
         $paginated = $query->paginate($perPage, ['*'], 'page', $page);
 
-        $labels = [1 => 'monthly', 2 => 'other', 3 => 'fundraising', 4 => 'scheme'];
-
         $items = $paginated->getCollection()->map(fn ($tx) => [
-            'id'     => 'txn_' . $tx->id,
+            'id'     => 'TXN-' . $tx->paid_date->format('Y') . '-' . str_pad((string) $tx->id, 4, '0', STR_PAD_LEFT),
             'title'  => $tx->title,
-            'type'   => $labels[$tx->type],
+            'type'   => (string) $tx->type,
             'method' => $tx->method,
             'date'   => $tx->paid_date->format('Y-m-d'),
-            'amount' => (string) $tx->amount,
+            'amount' => (string) (int) $tx->amount,
         ]);
 
         return ApiResponse::success([
-            'items'       => $items,
             'page'        => (string) $paginated->currentPage(),
             'total_pages' => (string) $paginated->lastPage(),
-        ], 'Payment history fetched successfully.');
+            'items'       => $items,
+        ], 'Payment history fetched');
     }
 }

@@ -1,14 +1,14 @@
 @extends('layouts.district-admin')
 @section('title', 'Units')
-@section('page_title', 'Taluk')
+@section('page_title', 'Meghala')
 
 @section('content')
 
 <div class="card">
   <div class="ch">
-    <div class="ct"><i class="fas fa-building"></i>Taluk in {{ $district->name ?? 'Your District' }}</div>
+    <div class="ct"><i class="fas fa-building"></i>Meghala in {{ $district->name ?? 'Your District' }}</div>
     <button class="btn bp bsm" onclick="resetAddUnitModal(); om('addUnitM')">
-      <i class="fas fa-plus"></i>Add Taluk
+      <i class="fas fa-plus"></i>Add Meghala
     </button>
   </div>
   <div class="tw">
@@ -16,7 +16,7 @@
       <thead>
         <tr>
           <th>#</th>
-          <th>Taluk Name</th>
+          <th>Meghala Name</th>
           <th>Members</th>
           <th>Actions</th>
         </tr>
@@ -51,7 +51,7 @@
           <td colspan="4">
             <div class="empty-state">
               <i class="fas fa-building"></i>
-              <p>No Taluk yet in your district. Add one to get started.</p>
+              <p>No Meghala yet in your district. Add one to get started.</p>
             </div>
           </td>
         </tr>
@@ -65,7 +65,7 @@
 <div id="addUnitM" class="mo">
   <div class="md">
     <div class="mh">
-      <span class="mt2">Add Taluk</span>
+      <span class="mt2">Add Meghala</span>
       <div class="mc3" onclick="resetAddUnitModal(); cm('addUnitM')">
         <i class="fas fa-times"></i>
       </div>
@@ -89,13 +89,13 @@
 
       <div class="fgrid c1">
         <div class="fg">
-          <label>Taluk Name</label>
+          <label>Meghala Name</label>
           <input type="text" name="name" id="addUnitName"
                  maxlength="100"
                  pattern="[A-Za-z\s'\-]+"
                  title="Letters, spaces, hyphens and apostrophes only"
                  value="{{ old('form') === 'create' ? old('name') : '' }}"
-                 placeholder="Enter Taluk name" required>
+                 placeholder="Enter Meghala name" required>
         </div>
       </div>
 
@@ -103,14 +103,14 @@
                   background:rgba(245,200,66,0.07);border-radius:8px;
                   font-size:11px;color:var(--text-dim);">
         <i class="fas fa-info-circle" style="color:var(--gold)"></i>
-        This taluk will be created inside <b style="color:var(--orange)">{{ $district->name ?? 'your district' }}</b>.
+        This meghala will be created inside <b style="color:var(--orange)">{{ $district->name ?? 'your district' }}</b>.
       </div>
 
       <div class="ff">
         <button type="button" class="btn bo"
                 onclick="resetAddUnitModal(); cm('addUnitM')">Cancel</button>
         <button type="submit" class="btn bp">
-          <i class="fas fa-plus"></i>Add Taluk
+          <i class="fas fa-plus"></i>Add Meghala
         </button>
       </div>
     </form>
@@ -121,7 +121,7 @@
 <div id="editUnitM" class="mo">
   <div class="md">
     <div class="mh">
-      <span class="mt2">Edit Taluk</span>
+      <span class="mt2">Edit Meghala</span>
       <div class="mc3" onclick="resetEditUnitModal(); cm('editUnitM')">
         <i class="fas fa-times"></i>
       </div>
@@ -146,7 +146,7 @@
 
       <div class="fgrid c1">
         <div class="fg">
-          <label>Taluk Name</label>
+          <label>Meghala Name</label>
           <input type="text" name="name"
                  id="editUnitName"
                  maxlength="100"

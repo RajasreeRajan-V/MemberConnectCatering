@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Scheme Dues')
 @section('page_title', $scheme->title . ' — Member Dues')
 
@@ -10,7 +10,7 @@
         <i class="fas fa-piggy-bank"></i>
         {{ $scheme->title }} — ₹{{ number_format($scheme->amount, 2) }}/month
       </div>
-      <a href="{{ route('unit-admin.schemes') }}" class="btn bo bsm">
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'schemes') }}" class="btn bo bsm">
         <i class="fas fa-arrow-left"></i>Back to Schemes
       </a>
     </div>

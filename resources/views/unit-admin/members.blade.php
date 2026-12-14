@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Members')
 @section('page_title', 'Members')
 
@@ -6,7 +6,7 @@
 
 {{-- FILTER BAR --}}
 <div class="card">
-  <form method="GET" action="{{ route('unit-admin.members') }}">
+  <form method="GET" action="{{ route(($rp ?? 'unit-admin.') . 'members') }}">
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:14px 18px;">
       <div class="fg" style="margin:0;flex:1;min-width:120px;">
         <label>Status</label>
@@ -20,7 +20,7 @@
       </div>
       <div style="display:flex;gap:6px;">
         <button type="submit" class="btn bp bsm"><i class="fas fa-filter"></i> Filter</button>
-        <a href="{{ route('unit-admin.members') }}" class="btn bo bsm"><i class="fas fa-times"></i> Clear</a>
+        <a href="{{ route(($rp ?? 'unit-admin.') . 'members') }}" class="btn bo bsm"><i class="fas fa-times"></i> Clear</a>
       </div>
     </div>
   </form>
@@ -118,7 +118,7 @@
 
                 {{-- APPROVE --}}
                 @if(in_array($m->status, ['PENDING', 'REJECTED']))
-                  <form method="POST" action="{{ route('unit-admin.members.approve') }}" style="display:inline;">
+                  <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'members.approve') }}" style="display:inline;">
                     @csrf
                     <input type="hidden" name="id" value="{{ $m->id }}">
                     <button type="submit" class="ab app" title="Approve"
@@ -130,7 +130,7 @@
 
                 {{-- REJECT --}}
                 @if(in_array($m->status, ['PENDING', 'APPROVED', 'ACTIVE']))
-                  <form method="POST" action="{{ route('unit-admin.members.reject') }}" style="display:inline;">
+                  <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'members.reject') }}" style="display:inline;">
                     @csrf
                     <input type="hidden" name="id" value="{{ $m->id }}">
                     <button type="submit" class="ab rej" title="Reject"
@@ -178,7 +178,7 @@
       </span>
       <div class="mc3" onclick="closeAndReset('addMemberM','addMemberForm')"><i class="fas fa-times"></i></div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.members.store') }}"
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'members.store') }}"
       enctype="multipart/form-data" autocomplete="off" id="addMemberForm">
       @csrf
 
@@ -274,7 +274,7 @@
       <span class="mt2">🗑️ Delete Member</span>
       <div class="mc3" onclick="resetDeleteMemberModal(); cm('deleteMemberM')"><i class="fas fa-times"></i></div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.members.delete') }}" id="deleteMemberForm" autocomplete="off">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'members.delete') }}" id="deleteMemberForm" autocomplete="off">
       @csrf
       @method('DELETE')
       <input type="hidden" name="id" id="deleteMemberId">
@@ -335,7 +335,7 @@
   @endif
 
   // url() keeps the app's base path (e.g. /eca-api/public)
-  const MEMBER_DETAIL_BASE = "{{ url('/unit-admin/members') }}";
+  const MEMBER_DETAIL_BASE = "{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/members') }}";
   
   const SHOW_STATE = {{ \App\Models\State::fixed() ? 'false' : 'true' }};
 

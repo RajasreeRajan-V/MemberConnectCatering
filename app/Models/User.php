@@ -98,6 +98,12 @@ class User extends Authenticatable
         return $this->role === 'unit_admin';
     }
 
+    // Check if user is zone admin
+    public function isZoneAdmin(): bool
+    {
+        return $this->role === 'zone_admin';
+    }
+
     // Check if user is district admin
 public function isDistrictAdmin(): bool
 {
@@ -114,6 +120,12 @@ public function isDistrictAdmin(): bool
 public function unitAdmin()
 {
     return $this->hasOne(UnitAdmin::class, 'user_id');
+}
+
+// User has one ZoneAdmin profile
+public function zoneAdmin()
+{
+    return $this->hasOne(ZoneAdmin::class, 'user_id');
 }
 
 // ── ADD THIS ──

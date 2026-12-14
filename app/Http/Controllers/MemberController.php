@@ -3,13 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ApiResponse;
+use App\Helpers\Base64FileHelper;
+use App\Models\MemberPartner;
 use App\Models\MemberProfile;
 use App\Models\Unit;
 use App\Models\District;
 use App\Models\State;
 use App\Models\User;
 use App\Models\UnitAdmin;
+use App\Services\LicenceService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Carbon\Carbon;
@@ -29,13 +33,18 @@ class MemberController extends Controller
     // ─────────────────────────────────
     public function register(Request $request)
     {
-                // Kerala is fixed: the app no longer needs to send state_id
+        // Kerala is fixed: the app no longer needs to send state_id
         if ($fixed = State::fixed()) {
             $request->merge(['state_id' => $fixed->id]);
         }
-        
+
+        // Accept meghala_id (v2) or unit_id (legacy) as unit_id
+        if ($request->filled('meghala_id') && !$request->filled('unit_id')) {
+            $request->merge(['unit_id' => $request->meghala_id]);
+        }
+
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
-            'name'         => 'required|string',
+            'name'         => 'required|string|max:255',
             'email'        => 'required|email|unique:users,email',
             'phone'        => 'required|digits:10|unique:users,phone',
             'dob'          => [
@@ -48,13 +57,37 @@ class MemberController extends Controller
                     }
                 }
             ],
-            'photo'           => 'required|string',
-            'organization'    => 'required|string',
-            'address'         => 'required|string|max:500',
-            'state_id'        => 'required|exists:states,id',
-            'district_id'     => 'required|exists:districts,id',
-            'unit_id'         => 'required|exists:units,id',
-            'is_fumma_member' => 'nullable|in:0,1',
+            'blood_group'                  => 'nullable|string|max:10',
+            'photo'                        => 'required|string',
+            'organization'                 => 'required|string|max:255',
+            'address'                      => 'required|string|max:500',
+            'registration_level'           => 'nullable|string|max:30',
+            'state_id'                     => 'required|exists:states,id',
+            'district_id'                  => 'required|exists:districts,id',
+            'meghala_id'                   => 'nullable|integer',
+            'unit_id'                      => 'required|exists:units,id',
+            'zone_id'                      => 'nullable|exists:zones,id',
+            'aadhaar_number'               => 'nullable|string|max:20',
+            'aadhaar_document'             => 'nullable|string',
+            'panchayat_licence_no'         => 'nullable|string|max:100',
+            'panchayat_licence_expiry'     => 'nullable|date',
+            'panchayat_licence_document'   => 'nullable|string',
+            'food_safety_licence_no'       => 'nullable|string|max:100',
+            'food_safety_licence_expiry'   => 'nullable|date',
+            'food_safety_licence_document' => 'nullable|string',
+            'fatafat_licence_no'           => 'nullable|string|max:100',
+            'fatafat_licence_expiry'       => 'nullable|date',
+            'fatafat_licence_document'     => 'nullable|string',
+            'has_partner'                  => 'nullable|in:0,1',
+            'partners'                     => 'nullable|array',
+            'partners.*.name'              => 'required_with:partners|string|max:255',
+            'partners.*.contact_number'    => 'nullable|string|max:20',
+            'partners.*.whatsapp_number'   => 'nullable|string|max:20',
+            'partners.*.email'             => 'nullable|email|max:255',
+            'partners.*.blood_group'       => 'nullable|string|max:10',
+            'partners.*.partner_since_year'      => 'nullable|string|max:10',
+            'partners.*.joined_association_year' => 'nullable|string|max:10',
+            'is_fumma_member'              => 'nullable|in:0,1',
         ], [
             'email.unique'     => 'Email is already taken.',
             'phone.unique'     => 'Phone number is already taken.',
@@ -74,24 +107,6 @@ class MemberController extends Controller
             ], 422);
         }
 
-        // ── Make sure the photo is a real image (not broken base64 / random text) ──
-        $rawPhoto  = preg_replace('#^data:image/\w+;base64,#i', '', $request->photo);
-        $imageData = base64_decode($rawPhoto, true);
-
-        if ($imageData === false || @getimagesizefromstring($imageData) === false) {
-            return response()->json([
-                'status'      => '0',
-                'status_code' => '422',
-                'message'     => 'Photo must be a valid image.',
-                'data'        => (object) [],
-            ], 422);
-        }
-
-        $fee = \App\Models\RegistrationFee::latest()->first();
-        if (!$fee) {
-            return ApiResponse::error('No registration fee configured. Contact admin.', 400);
-        }
-
         $district = District::find($request->district_id);
         if ($district->state_id != $request->state_id) {
             return ApiResponse::error('District does not belong to selected state.', 400);
@@ -99,60 +114,164 @@ class MemberController extends Controller
 
         $unit = Unit::find($request->unit_id);
         if ($unit->district_id != $request->district_id) {
-            return ApiResponse::error('Unit does not belong to selected district.', 400);
+            return ApiResponse::error('Meghala does not belong to selected district.', 400);
         }
 
-        // ── Save photo (always present now) ──
-        $fileName = 'member_' . uniqid() . '.jpg';
-        Storage::disk('public')->put('member_photos/' . $fileName, $imageData);
-        $photoPath = 'member_photos/' . $fileName;
+        $zone = null;
+        if ($request->filled('zone_id')) {
+            $zone = \App\Models\Zone::where('id', $request->zone_id)
+                ->where('unit_id', $unit->id)
+                ->first();
+            if (!$zone) {
+                return ApiResponse::error('Zone does not belong to selected Meghala.', 400);
+            }
+        }
 
-        $user = User::create([
-            'name'      => $request->name,
-            'email'     => $request->email,
-            'phone'     => $request->phone,
-            'password'  => Hash::make($request->phone),
-            'role'      => 'member',
-            'is_active' => true,
-        ]);
+        try {
+            $photoPath = Base64FileHelper::store($request->photo, 'member_photos', 'member', false);
+            $aadhaarDoc = $request->filled('aadhaar_document')
+                ? Base64FileHelper::store($request->aadhaar_document, 'member_docs', 'aadhaar', true)
+                : null;
+            $panchayatDoc = $request->filled('panchayat_licence_document')
+                ? Base64FileHelper::store($request->panchayat_licence_document, 'member_docs', 'panchayat', true)
+                : null;
+            $foodSafetyDoc = $request->filled('food_safety_licence_document')
+                ? Base64FileHelper::store($request->food_safety_licence_document, 'member_docs', 'fssai', true)
+                : null;
+            $fatafatDoc = $request->filled('fatafat_licence_document')
+                ? Base64FileHelper::store($request->fatafat_licence_document, 'member_docs', 'fatafat', true)
+                : null;
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'status'      => '0',
+                'status_code' => '422',
+                'message'     => $e->getMessage(),
+                'data'        => (object) [],
+            ], 422);
+        }
 
-        $profile = MemberProfile::create([
-            'user_id'         => $user->id,
-            'fee_id'          => $fee->id,
-            'plan_id'         => null,
-            'unit_id'         => $request->unit_id,
-            'district_id'     => $request->district_id,
-            'state_id'        => $request->state_id,
-            'status'          => 'PENDING',
-            'dob'             => $request->dob,
-            'organization'    => $request->organization,
-            'address'         => $request->address,
-            'photo'           => $photoPath,
-            'is_fumma_member' => (int) $request->input('is_fumma_member', 0),
-            'membership_id'   => null,
-            'joined_date'     => null,
-        ]);
+        $fee = \App\Models\RegistrationFee::latest()->first();
+        $memberFeeAmount = $fee ? (float) $fee->amount : 2000.0;
+        $partnerFeeEach = $fee ? (float) ($fee->partner_amount ?? 1000.0) : 1000.0;
 
+        $partnersInput = ($request->input('has_partner') === '1' || !empty($request->partners))
+            ? (array) $request->input('partners', [])
+            : [];
+        $partnerFeeTotal = count($partnersInput) * $partnerFeeEach;
+        $totalRegFee = $memberFeeAmount + $partnerFeeTotal;
+
+        $result = DB::transaction(function () use (
+            $request, $fee, $photoPath, $aadhaarDoc, $panchayatDoc, $foodSafetyDoc, $fatafatDoc,
+            $memberFeeAmount, $partnerFeeTotal, $totalRegFee, $partnersInput, $zone
+        ) {
+            $user = User::create([
+                'name'      => $request->name,
+                'email'     => $request->email,
+                'phone'     => $request->phone,
+                'password'  => Hash::make($request->phone),
+                'role'      => 'member',
+                'is_active' => true,
+            ]);
+
+            $profile = MemberProfile::create([
+                'user_id'                      => $user->id,
+                'fee_id'                       => $fee?->id,
+                'plan_id'                      => null,
+                'unit_id'                      => $request->unit_id,
+                'zone_id'                      => $zone?->id,
+                'district_id'                  => $request->district_id,
+                'meghala_id'                   => $request->unit_id,
+                'state_id'                     => $request->state_id,
+                'registration_level'           => $request->input('registration_level', 'zone'),
+                'status'                       => 'PENDING',
+                'dob'                          => $request->dob,
+                'blood_group'                  => $request->blood_group,
+                'organization'                 => $request->organization,
+                'address'                      => $request->address,
+                'photo'                        => $photoPath,
+                'aadhaar_number'               => $request->aadhaar_number,
+                'aadhaar_document'             => $aadhaarDoc,
+                'panchayat_licence_no'         => $request->panchayat_licence_no,
+                'panchayat_licence_expiry'     => $request->panchayat_licence_expiry,
+                'panchayat_licence_document'   => $panchayatDoc,
+                'food_safety_licence_no'       => $request->food_safety_licence_no,
+                'food_safety_licence_expiry'   => $request->food_safety_licence_expiry,
+                'food_safety_licence_document' => $foodSafetyDoc,
+                'fatafat_licence_no'           => $request->fatafat_licence_no,
+                'fatafat_licence_expiry'       => $request->fatafat_licence_expiry,
+                'fatafat_licence_document'     => $fatafatDoc,
+                'member_fee'                   => $memberFeeAmount,
+                'partner_fee'                  => $partnerFeeTotal,
+                'total_registration_fee'       => $totalRegFee,
+                'registration_fee_paid'        => 0,
+                'registration_fee_status'      => 'PENDING',
+                'is_fumma_member'              => (int) $request->input('is_fumma_member', 0),
+                'membership_id'                => null,
+                'joined_date'                  => null,
+            ]);
+
+            $profile->reference_no = 'REG-' . date('Y') . '-' . str_pad((string) $profile->id, 4, '0', STR_PAD_LEFT);
+            $profile->save();
+
+            $savedPartners = [];
+            foreach ($partnersInput as $p) {
+                $partner = MemberPartner::create([
+                    'member_profile_id'       => $profile->id,
+                    'partner_id'              => '',
+                    'name'                    => $p['name'],
+                    'contact_number'          => $p['contact_number'] ?? null,
+                    'whatsapp_number'         => $p['whatsapp_number'] ?? null,
+                    'email'                   => $p['email'] ?? null,
+                    'blood_group'             => $p['blood_group'] ?? null,
+                    'partner_since_year'      => $p['partner_since_year'] ?? null,
+                    'joined_association_year' => $p['joined_association_year'] ?? null,
+                ]);
+                $savedPartners[] = [
+                    'id'                      => (string) $partner->id,
+                    'partner_id'              => (string) ($partner->partner_id ?? ''),
+                    'name'                    => $partner->name,
+                    'contact_number'          => (string) ($partner->contact_number ?? ''),
+                    'whatsapp_number'         => (string) ($partner->whatsapp_number ?? ''),
+                    'email'                   => (string) ($partner->email ?? ''),
+                    'blood_group'             => (string) ($partner->blood_group ?? ''),
+                    'partner_since_year'      => (string) ($partner->partner_since_year ?? ''),
+                    'joined_association_year' => (string) ($partner->joined_association_year ?? ''),
+                ];
+            }
+
+            return [$user, $profile, $savedPartners];
+        });
+
+        [$user, $profile, $savedPartners] = $result;
         $state = State::find($request->state_id);
 
         return ApiResponse::success(
             [
-                'id'              => (string) $user->id,
-                'name'            => $user->name,
-                'email'           => $user->email,
-                'phone'           => $user->phone,
-                'dob'             => $request->dob,
-                'organization'    => $profile->organization,
-                'address'         => $profile->address,
-                'is_fumma_member' => (int) $profile->is_fumma_member,
-                'status'          => $profile->status,
-                'photo'           => asset('storage/' . $photoPath),
-                'unit_name'       => $unit->name,
-                'district_name'   => $district->name,
-                'state_name'      => $state->name,
+                'id'                      => (string) $profile->id,
+                'reference_no'            => $profile->reference_no,
+                'name'                    => $user->name,
+                'email'                   => $user->email,
+                'phone'                   => $user->phone,
+                'dob'                     => (string) $request->dob,
+                'blood_group'             => (string) ($profile->blood_group ?? ''),
+                'organization'            => $profile->organization,
+                'address'                 => $profile->address,
+                'status'                  => 'under_review',
+                'membership_id'           => '',
+                'registration_level'      => $profile->registration_level,
+                'state_name'              => $state->name,
+                'district_name'           => $district->name,
+                'meghala_name'            => $unit->name,
+                'zone_name'               => (string) ($zone?->name ?? ''),
+                'photo'                   => asset('storage/' . $photoPath),
+                'member_fee'              => (string) (int) $memberFeeAmount,
+                'partner_fee'             => (string) (int) $partnerFeeTotal,
+                'total_registration_fee'  => (string) (int) $totalRegFee,
+                'registration_fee_status' => $profile->registration_fee_status,
+                'partners'                => $savedPartners,
             ],
-            'Registration successful. Please wait for Unit Admin approval.',
-            201
+            'Registration submitted successfully. Pending approval.',
+            200
         );
     }
 
@@ -163,32 +282,28 @@ class MemberController extends Controller
     public function getMyUnitMembers(Request $request)
     {
         $user    = auth()->user();
-        $profile = MemberProfile::where('user_id', $user->id)->first();
+        $profile = MemberProfile::with(['unit', 'zone', 'district'])->where('user_id', $user->id)->first();
 
         if (!$profile) {
             return ApiResponse::error('Profile not found.', 404);
         }
 
-        // ── From URL query params ──
-        $perPage = $request->query('per_page', 10);
-        $page    = $request->query('page', 1);
-
-        // ── From request body ──
+        $perPage = max(1, (int) $request->query('per_page', 10));
+        $page    = max(1, (int) $request->query('page', 1));
         $keyword = $request->input('keyword');
 
         $query = MemberProfile::with(['user'])
-                    ->where('unit_id', $profile->unit_id)
-                    ->where('status', 'APPROVED')
-                    ->where('user_id', '!=', $user->id);
+            ->when($profile->zone_id, fn ($q) => $q->where('zone_id', $profile->zone_id), fn ($q) => $q->where('unit_id', $profile->unit_id))
+            ->whereIn('status', ['APPROVED', 'ACTIVE']);
 
-        // ── Apply search only if keyword is present ──
         if (!empty($keyword)) {
             $query->where(function ($q) use ($keyword) {
                 $q->whereHas('user', function ($uq) use ($keyword) {
-                    $uq->where('name',  'LIKE', "%{$keyword}%")
+                    $uq->where('name', 'LIKE', "%{$keyword}%")
                        ->orWhere('phone', 'LIKE', "%{$keyword}%");
                 })
-                ->orWhere('organization', 'LIKE', "%{$keyword}%");
+                ->orWhere('organization', 'LIKE', "%{$keyword}%")
+                ->orWhere('membership_id', 'LIKE', "%{$keyword}%");
             });
         }
 
@@ -196,29 +311,28 @@ class MemberController extends Controller
 
         $data = $members->getCollection()->map(function ($member) {
             return [
-                'id'              => (string) $member->id,
-                'name'            => $member->user->name,
-                'phone'           => $member->user->phone,
-                'organization'    => $member->organization,
-                'is_fumma_member' => (int) $member->is_fumma_member,
-                'photo'           => $member->photo
-                                        ? asset('storage/' . $member->photo)
-                                        : null,
+                'id'            => (string) $member->id,
+                'membership_id' => (string) ($member->membership_id ?? ''),
+                'name'          => $member->user->name,
+                'phone'         => $member->user->phone,
+                'organization'  => (string) ($member->organization ?? ''),
+                'photo'         => $member->photo ? asset('storage/' . $member->photo) : '',
             ];
         });
 
         return ApiResponse::success(
             [
-                'unit_id'       => (string) $profile->unit_id,
-                'keyword'       => $keyword ?? null,
-                'total_members' => $members->total(),
+                'zone_id'       => (string) ($profile->zone_id ?? ''),
+                'zone_name'     => (string) ($profile->zone->name ?? ''),
+                'meghala_name'  => (string) ($profile->unit->name ?? ''),
+                'total_members' => (string) $members->total(),
+                'current_page'  => (string) $members->currentPage(),
+                'per_page'      => (string) $members->perPage(),
+                'last_page'     => (string) $members->lastPage(),
+                'has_more'      => $members->hasMorePages() ? '1' : '0',
                 'members'       => $data,
-                'current_page'  => $members->currentPage(),
-                'per_page'      => $members->perPage(),
-                'last_page'     => $members->lastPage(),
-                'has_more'      => $members->hasMorePages(),
             ],
-            'Unit members fetched successfully'
+            'Zone members fetched'
         );
     }
 
@@ -229,46 +343,23 @@ class MemberController extends Controller
     public function getProfile()
     {
         $user    = auth()->user();
-        $profile = MemberProfile::with(['unit', 'district', 'state'])
-                    ->where('user_id', $user->id)
-                    ->first();
+        $profile = MemberProfile::with(['unit', 'zone', 'district', 'state', 'partners'])
+            ->where('user_id', $user->id)
+            ->first();
 
         if (!$profile) {
             return ApiResponse::error('Profile not found.', 404);
         }
 
         return ApiResponse::success(
-            [
-                'id'              => (string) $user->id,
-                'name'            => $user->name,
-                'email'           => $user->email,
-                'phone'           => $user->phone,
-                'dob'             => (string) $profile->dob,
-                'organization'    => $profile->organization,
-                'address'         => $profile->address,
-                'is_fumma_member' => (int) $profile->is_fumma_member,
-                'photo'           => $profile->photo
-                                        ? asset('storage/' . $profile->photo)
-                                        : '',
-                'membership_id'   => $profile->membership_id,
-                'status'          => $profile->status,
-                'unit_id'         => (string) $profile->unit_id,
-                'unit_name'       => $profile->unit->name,
-                'district_id'     => (string) $profile->district_id,
-                'district_name'   => $profile->district->name,
-                'state_id'        => (string) $profile->state_id,
-                'state_name'      => $profile->state->name,
-                'joined_date'     => (string) $profile->joined_date,
-                'expiry_date'     => (string) $profile->expiry_date,
-            ],
-            'Profile fetched successfully'
+            $this->formatProfileData($user, $profile),
+            'Profile fetched'
         );
     }
 
     // ─────────────────────────────────
     // UPDATE MEMBER PROFILE
     // POST /api/member/profile/update
-    // Photo stays optional here: it is only replaced when a new one is sent.
     // ─────────────────────────────────
     public function updateProfile(Request $request)
     {
@@ -280,7 +371,7 @@ class MemberController extends Controller
         }
 
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
-            'name'         => 'sometimes|string',
+            'name'         => 'sometimes|string|max:255',
             'email'        => [
                 'sometimes',
                 'email',
@@ -301,91 +392,145 @@ class MemberController extends Controller
                     }
                 }
             ],
-            'organization'    => 'sometimes|string',
-            'address'         => 'sometimes|required|string|max:500',
-            'is_fumma_member' => 'sometimes|in:0,1',
-            'photo'           => 'nullable|string', // base64
+            'blood_group'                  => 'nullable|string|max:10',
+            'organization'                 => 'sometimes|string|max:255',
+            'address'                      => 'sometimes|required|string|max:500',
+            'photo'                        => 'nullable|string',
+            'aadhaar_number'               => 'nullable|string|max:20',
+            'aadhaar_document'             => 'nullable|string',
+            'panchayat_licence_no'         => 'nullable|string|max:100',
+            'panchayat_licence_expiry'     => 'nullable|date',
+            'panchayat_licence_document'   => 'nullable|string',
+            'food_safety_licence_no'       => 'nullable|string|max:100',
+            'food_safety_licence_expiry'   => 'nullable|date',
+            'food_safety_licence_document' => 'nullable|string',
+            'fatafat_licence_no'           => 'nullable|string|max:100',
+            'fatafat_licence_expiry'       => 'nullable|date',
+            'fatafat_licence_document'     => 'nullable|string',
+            'is_fumma_member'              => 'sometimes|in:0,1',
         ], [
-            'email.unique' => 'Email is already taken.',
-            'phone.unique' => 'Phone number is already taken.',
+            'email.unique'     => 'Email is already taken.',
+            'phone.unique'     => 'Phone number is already taken.',
             'address.required' => 'Address cannot be empty.',
         ])->stopOnFirstFailure();
 
         if ($validator->fails()) {
-            $firstError = $validator->errors()->first();
             return response()->json([
                 'status'      => '0',
                 'status_code' => '422',
-                'message'     => $firstError,
+                'message'     => $validator->errors()->first(),
                 'data'        => (object) [],
             ], 422);
         }
 
-        // ── Handle photo upload ──
-        if ($request->filled('photo')) {
-            $rawPhoto  = preg_replace('#^data:image/\w+;base64,#i', '', $request->photo);
-            $imageData = base64_decode($rawPhoto, true);
-
-            if ($imageData === false || @getimagesizefromstring($imageData) === false) {
-                return response()->json([
-                    'status'      => '0',
-                    'status_code' => '422',
-                    'message'     => 'Photo must be a valid image.',
-                    'data'        => (object) [],
-                ], 422);
+        // Only replace photo/documents when a non-empty Base64 string is sent; empty string preserves existing file
+        try {
+            if ($request->filled('photo')) {
+                $newPhoto = Base64FileHelper::store($request->photo, 'member_photos', 'member', false);
+                if ($profile->photo) {
+                    Storage::disk('public')->delete($profile->photo);
+                }
+                $profile->photo = $newPhoto;
             }
 
-            if ($profile->photo) {
-                Storage::disk('public')->delete($profile->photo);
+            $docFields = [
+                'aadhaar_document'             => 'aadhaar',
+                'panchayat_licence_document'   => 'panchayat',
+                'food_safety_licence_document' => 'fssai',
+                'fatafat_licence_document'     => 'fatafat',
+            ];
+            foreach ($docFields as $field => $prefix) {
+                if ($request->filled($field)) {
+                    $newPath = Base64FileHelper::store($request->input($field), 'member_docs', $prefix, true);
+                    if ($profile->$field) {
+                        Storage::disk('public')->delete($profile->$field);
+                    }
+                    $profile->$field = $newPath;
+                }
             }
-            $fileName = 'member_' . uniqid() . '.jpg';
-            Storage::disk('public')->put('member_photos/' . $fileName, $imageData);
-            $profile->photo = 'member_photos/' . $fileName;
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'status'      => '0',
+                'status_code' => '422',
+                'message'     => $e->getMessage(),
+                'data'        => (object) [],
+            ], 422);
         }
 
-        // ── Update profile table ──
-        if ($request->filled('dob'))          $profile->dob          = $request->dob;
-        if ($request->filled('organization')) $profile->organization = $request->organization;
-        if ($request->filled('address')) $profile->address = $request->address;
-        if ($request->has('is_fumma_member')) $profile->is_fumma_member = (int) $request->is_fumma_member;
+        $fillableProfile = [
+            'dob', 'blood_group', 'organization', 'address', 'aadhaar_number',
+            'panchayat_licence_no', 'panchayat_licence_expiry',
+            'food_safety_licence_no', 'food_safety_licence_expiry',
+            'fatafat_licence_no', 'fatafat_licence_expiry',
+        ];
+        foreach ($fillableProfile as $col) {
+            if ($request->filled($col)) {
+                $profile->$col = $request->input($col);
+            }
+        }
+        if ($request->has('is_fumma_member')) {
+            $profile->is_fumma_member = (int) $request->is_fumma_member;
+        }
         $profile->save();
 
-        // ── Update user table ──
         if ($request->filled('name'))  $user->name  = $request->name;
         if ($request->filled('email')) $user->email = $request->email;
         if ($request->filled('phone')) $user->phone = $request->phone;
         $user->save();
 
-        // ── Reload relations ──
-        $profile->load(['unit', 'district', 'state']);
+        $profile->load(['unit', 'zone', 'district', 'state', 'partners']);
 
         return ApiResponse::success(
-            [
-                'id'              => (string) $user->id,
-                'name'            => $user->name,
-                'email'           => $user->email,
-                'phone'           => $user->phone,
-                'dob'             => (string) $profile->dob,
-                'organization'    => $profile->organization,
-                'address'         => $profile->address,
-                'is_fumma_member' => (int) $profile->is_fumma_member,
-                'photo'           => $profile->photo
-                                        ? asset('storage/' . $profile->photo)
-                                        : null,
-                'membership_type' => $profile->membership_type,
-                'membership_id'   => $profile->membership_id,
-                'status'          => $profile->status,
-                'unit_id'         => (string) $profile->unit_id,
-                'unit_name'       => $profile->unit->name,
-                'district_id'     => (string) $profile->district_id,
-                'district_name'   => $profile->district->name,
-                'state_id'        => (string) $profile->state_id,
-                'state_name'      => $profile->state->name,
-                'joined_date'     => (string) $profile->joined_date,
-                'expiry_date'     => (string) $profile->expiry_date,
-            ],
-            'Profile updated successfully'
+            $this->formatProfileData($user, $profile),
+            'Profile updated'
         );
+    }
+
+    private function formatProfileData(User $user, MemberProfile $profile): array
+    {
+        $licences = app(LicenceService::class)->getLicences($profile);
+        $partners = $profile->partners->map(fn ($p) => [
+            'id'                      => (string) $p->id,
+            'partner_id'              => (string) ($p->partner_id ?? ''),
+            'name'                    => $p->name,
+            'contact_number'          => (string) ($p->contact_number ?? ''),
+            'whatsapp_number'         => (string) ($p->whatsapp_number ?? ''),
+            'email'                   => (string) ($p->email ?? ''),
+            'blood_group'             => (string) ($p->blood_group ?? ''),
+            'partner_since_year'      => (string) ($p->partner_since_year ?? ''),
+            'joined_association_year' => (string) ($p->joined_association_year ?? ''),
+        ])->values();
+
+        return [
+            'id'                      => (string) $user->id,
+            'name'                    => $user->name,
+            'email'                   => (string) ($user->email ?? ''),
+            'phone'                   => $user->phone,
+            'dob'                     => $profile->dob ? Carbon::parse($profile->dob)->format('Y-m-d') : '',
+            'blood_group'             => (string) ($profile->blood_group ?? ''),
+            'organization'            => (string) ($profile->organization ?? ''),
+            'address'                 => (string) ($profile->address ?? ''),
+            'photo'                   => $profile->photo ? asset('storage/' . $profile->photo) : '',
+            'membership_type'         => (string) ($profile->membership_type ?? 'REGULAR'),
+            'membership_id'           => (string) ($profile->membership_id ?? ''),
+            'status'                  => $profile->status,
+            'is_active'               => $user->is_active ? '1' : '0',
+            'inactive_message'        => (string) ($profile->inactive_message ?? ''),
+            'registration_fee_status' => (string) ($profile->registration_fee_status ?? 'PENDING'),
+            'registration_fee_amount' => (string) (int) ($profile->total_registration_fee ?? 0),
+            'state_name'              => (string) ($profile->state->name ?? ''),
+            'district_name'           => (string) ($profile->district->name ?? ''),
+            'meghala_id'              => (string) ($profile->unit_id ?? ''),
+            'meghala_name'            => (string) ($profile->unit->name ?? ''),
+            'zone_id'                 => (string) ($profile->zone_id ?? ''),
+            'zone_name'               => (string) ($profile->zone->name ?? ''),
+            'joined_date'             => $profile->joined_date ? Carbon::parse($profile->joined_date)->format('Y-m-d') : '',
+            'expiry_date'             => $profile->expiry_date ? Carbon::parse($profile->expiry_date)->format('Y-m-d') : '',
+            'aadhaar_number'          => (string) ($profile->aadhaar_number ?? ''),
+            'aadhaar_document_url'    => $profile->aadhaar_document ? asset('storage/' . $profile->aadhaar_document) : '',
+            'licences'                => $licences,
+            'partners'                => $partners,
+        ];
     }
 
     // ─────────────────────────────────
@@ -881,12 +1026,67 @@ public function certificateInfo()
     return ApiResponse::success(
         [
             'membership_id'   => $profile->membership_id,
-            'message'         => 'Successfully! Now you are a FUMMA member.',
+            'message'         => 'Successfully! Now you are a ServeNet member.',
             'certificate_url' => asset('storage/' . $relative),
         ],
-        'Congratulations! You are now a FUMMA member.'
+        'Congratulations! You are now a ServeNet member.'
     );
 }
 
+    // POST /api/member/registration-status (public)
+    public function registrationStatus(Request $request)
+    {
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'phone_or_email' => 'required|string|max:255',
+        ])->stopOnFirstFailure();
+
+        if ($validator->fails()) {
+            return ApiResponse::error($validator->errors()->first(), 422);
+        }
+
+        $identifier = trim((string) $request->phone_or_email);
+        $user = User::where('role', 'member')
+            ->where(function ($q) use ($identifier) {
+                $q->where('phone', $identifier)
+                  ->orWhere('email', $identifier);
+            })
+            ->first();
+
+        if (!$user) {
+            return ApiResponse::error('No registration found for this phone or email.', 404);
+        }
+
+        $profile = MemberProfile::with('registrationFee')->where('user_id', $user->id)->first();
+        if (!$profile) {
+            return ApiResponse::error('Member profile not found.', 404);
+        }
+
+        $approvalStatus = match (strtoupper((string) $profile->status)) {
+            'APPROVED', 'ACTIVE' => 'approved',
+            'REJECTED'           => 'rejected',
+            default              => 'under_review',
+        };
+
+        $regPaid = (
+            strtolower((string) ($profile->registration_fee_status ?? '')) === 'paid'
+            || ($profile->registrationFee && strtoupper((string) $profile->registrationFee->status) === 'PAID')
+        ) ? '1' : '0';
+
+        $totalFee = (float) ($profile->total_registration_fee ?? 0);
+        if ($totalFee <= 0 && $profile->registrationFee) {
+            $totalFee = (float) $profile->registrationFee->amount;
+        }
+
+        return ApiResponse::success([
+            'reference_no'           => (string) ($profile->reference_no ?? ('REG-' . date('Y', strtotime((string) $profile->created_at)) . '-' . str_pad((string) $profile->id, 4, '0', STR_PAD_LEFT))),
+            'approval_status'        => $approvalStatus,
+            'rejection_reason'       => (string) ($profile->rejection_reason ?? ''),
+            'name'                   => (string) $user->name,
+            'membership_id'          => (string) ($profile->membership_id ?? ''),
+            'joined_date'            => $profile->joined_date ? Carbon::parse($profile->joined_date)->format('Y-m-d') : '',
+            'registration_fee_paid'  => $regPaid,
+            'total_registration_fee' => (string) (int) $totalFee,
+        ], 'Registration status fetched');
+    }
 
 }

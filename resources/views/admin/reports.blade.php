@@ -22,7 +22,7 @@
       <i class="fas fa-clock"></i> Pending Members
     </button>
     <button class="rpt-btn" onclick="showReport('unit')" id="btn-unit">
-      <i class="fas fa-building"></i> Taluk-wise Report
+      <i class="fas fa-building"></i> Meghala-wise Report
     </button>
     <button class="rpt-btn" onclick="showReport('district')" id="btn-district">
       <i class="fas fa-map"></i> District-wise Report
@@ -53,7 +53,7 @@
   <div class="card">
     <div class="ch">
       <div class="ct"><i class="fas fa-map-marker-alt"></i> Member by Location</div>
-      <span style="font-size:11px;color:var(--text-dim);">{{ $fixedState ? 'Filter by District → Taluk' : 'Filter by State → District → Taluk' }}</span>
+      <span style="font-size:11px;color:var(--text-dim);">{{ $fixedState ? 'Filter by District → Meghala' : 'Filter by State → District → Meghala' }}</span>
     </div>
     <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
       @unless($fixedState)
@@ -73,9 +73,9 @@
         </select>
       </div>
       <div class="fg" style="margin:0;min-width:130px;flex:1;">
-        <label>Taluk</label>
+        <label>Meghala</label>
         <select id="loc_unit">
-          <option value="">All Taluk</option>
+          <option value="">All Meghala</option>
           @foreach($units as $u)<option value="{{ $u->id }}" data-district="{{ $u->district_id }}">{{ $u->name }}</option>@endforeach
         </select>
       </div>
@@ -187,9 +187,9 @@
         </select>
       </div>
       <div class="fg" style="margin:0;min-width:130px;flex:1;">
-        <label>Taluk</label>
+        <label>Meghala</label>
         <select id="pen_unit">
-          <option value="">All Taluk</option>
+          <option value="">All Meghala</option>
           @foreach($units as $u)<option value="{{ $u->id }}" data-district="{{ $u->district_id }}">{{ $u->name }}</option>@endforeach
         </select>
       </div>
@@ -219,7 +219,7 @@
 <div class="rpt-section" id="rpt-unit" style="display:none;">
   <div class="card">
     <div class="ch">
-      <div class="ct"><i class="fas fa-building"></i> Taluk-wise Report</div>
+      <div class="ct"><i class="fas fa-building"></i> Meghala-wise Report</div>
     </div>
     <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
       @unless($fixedState)
@@ -239,9 +239,9 @@
         </select>
       </div>
       <div class="fg" style="margin:0;min-width:130px;flex:1;">
-        <label>Taluk</label>
+        <label>Meghala</label>
         <select id="unit_unit">
-          <option value="">All Taluk</option>
+          <option value="">All Meghala</option>
           @foreach($units as $u)<option value="{{ $u->id }}" data-district="{{ $u->district_id }}">{{ $u->name }}</option>@endforeach
         </select>
       </div>
@@ -263,7 +263,7 @@
 
     {{-- Top units summary --}}
     <div style="padding:14px 18px;border-bottom:1px solid var(--border);">
-      <div style="font-size:10.5px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Top Taluk by Member Count</div>
+      <div style="font-size:10.5px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Top Meghala by Member Count</div>
       @php $colors = ['var(--accent)','var(--green)','var(--gold)','var(--purple)','var(--orange)']; @endphp
       @forelse($topUnits as $i => $u)
       <div style="margin-bottom:9px;">
@@ -283,7 +283,7 @@
     <div id="unit_stats" class="rpt-stats" style="display:none;"></div>
     <div id="unit_body" class="rpt-body">@include('admin.partials.report-initial')</div>
     <div id="unit_footer" class="rpt-footer" style="display:none;">
-      <span style="font-size:11px;color:var(--text-dim);"><i class="fas fa-info-circle"></i> Taluk-wise member details</span>
+      <span style="font-size:11px;color:var(--text-dim);"><i class="fas fa-info-circle"></i> Meghala-wise member details</span>
       <button class="btn bp" onclick="downloadReport('unit')"><i class="fas fa-download"></i> Download CSV</button>
     </div>
   </div>
@@ -782,7 +782,7 @@ function cascadeDistricts(stateId, distId, unitId) {
     .forEach(d => ds.innerHTML += `<option value="${d.id}" data-state="${d.state_id}">${d.name}</option>`);
   if (unitId && document.getElementById(unitId)) {
     const us = document.getElementById(unitId);
-    us.innerHTML = '<option value="">All Taluk</option>';
+    us.innerHTML = '<option value="">All Meghala</option>';
     allUnits.forEach(u => us.innerHTML += `<option value="${u.id}">${u.name}</option>`);
   }
 }
@@ -790,7 +790,7 @@ function cascadeUnits(distId, unitId) {
   if (!unitId || !document.getElementById(unitId)) return;
   const distVal = document.getElementById(distId).value;
   const us = document.getElementById(unitId);
-  us.innerHTML = '<option value="">All Taluk</option>';
+  us.innerHTML = '<option value="">All Meghala</option>';
   (distVal ? allUnits.filter(u=>u.district_id==distVal) : allUnits)
     .forEach(u => us.innerHTML += `<option value="${u.id}">${u.name}</option>`);
 }

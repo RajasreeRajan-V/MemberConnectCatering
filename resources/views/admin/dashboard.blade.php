@@ -39,7 +39,7 @@
       <span class="str tn">● Total</span>
     </div>
     <div class="sv">{{ $totalUnits }}</div>
-    <div class="sl2">Total Taluk</div>
+    <div class="sl2">Total Meghala</div>
   </a>
 
   <a href="{{ route('admin.unit-admins') }}" class="sc" style="--ca:var(--purple);text-decoration:none;">
@@ -134,7 +134,7 @@
   {{-- TOP UNITS TABLE --}}
   <div class="card" style="margin:0">
     <div class="ch">
-      <div class="ct"><i class="fas fa-trophy"></i> Top Taluk by Members</div>
+      <div class="ct"><i class="fas fa-trophy"></i> Top Meghala by Members</div>
     </div>
     <div style="padding:14px 18px;">
       @forelse($topUnits as $i => $unit)
@@ -181,7 +181,7 @@
         <tr>
           <th>#</th>
           <th>Member</th>
-          <th>Taluk</th>
+          <th>Meghala</th>
           <th>Type</th>
           <th>Status</th>
           <th>Registered</th>

@@ -18,16 +18,11 @@ use App\Mail\MemberStatusMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use App\Rules\MinimumAge;
+use App\Traits\UnitOrZoneScope;
 
 class UnitAdminController extends Controller
 {
-    // ─────────────────────────────────
-    // HELPER
-    // ─────────────────────────────────
-    private function myUnitId()
-    {
-        return UnitAdmin::where('user_id', Auth::id())->value('unit_id');
-    }
+    use UnitOrZoneScope;
 
     // ─────────────────────────────────
     // DASHBOARD
@@ -35,8 +30,9 @@ class UnitAdminController extends Controller
     public function dashboard()
     {
         $unitId = $this->myUnitId();
-        $unit   = \App\Models\Unit::with('district.state')->find($unitId);
-        $base   = \App\Models\MemberProfile::where('unit_id', $unitId);
+        $zoneId = $this->myZoneId();
+        $unit   = $this->scopedUnit();
+        $base   = $this->scopedMembersQuery();
 
         $unitUserIds = (clone $base)->pluck('user_id');
 
@@ -68,7 +64,7 @@ class UnitAdminController extends Controller
             'fundraisingCount'  => \App\Models\FundraisingCampaign::where('created_by', Auth::id())->count(),
             'activeFundraising' => \App\Models\FundraisingCampaign::where('created_by', Auth::id())->where('status', 'ACTIVE')->count(),
 
-            'monthlyData' => \App\Models\MemberProfile::where('unit_id', $unitId)
+            'monthlyData' => $this->scopedMembersQuery()
                                 ->selectRaw('MONTH(created_at) as month, YEAR(created_at) as year, COUNT(*) as count')
                                 ->where('created_at', '>=', now()->subMonths(6))
                                 ->groupBy('year', 'month')->orderBy('year')->orderBy('month')->get(),
@@ -81,16 +77,19 @@ class UnitAdminController extends Controller
     public function members(Request $request)
     {
         $unitId = $this->myUnitId();
-        $query  = MemberProfile::with(['user', 'unit', 'district', 'state'])
-                    ->where('unit_id', $unitId);
+        $query  = $this->scopedMembersQuery()->with(['user', 'unit', 'zone', 'district', 'state']);
 
         if ($request->filled('status')) $query->where('status', $request->status);
+        if (!$this->myZoneId() && $request->filled('zone_id')) {
+            $query->where('zone_id', $request->zone_id);
+        }
 
         return view('unit-admin.members', [
             'members'          => $query->latest()->paginate(20),
             'status'           => $request->status,
             'membership_type'  => $request->membership_type,
-            'myUnit'           => \App\Models\Unit::with('district.state')->find($unitId),
+            'myUnit'           => $this->scopedUnit(),
+            'zones'            => \App\Models\Zone::where('unit_id', $unitId)->orderBy('name')->get(),
         ]);
     }
 
@@ -127,7 +126,8 @@ class UnitAdminController extends Controller
         // Email is optional: always store NULL (never '') so the unique index is safe
         $email = trim((string) $request->email) !== '' ? trim($request->email) : null;
 
-        $unitAdmin = UnitAdmin::with('unit.district')->where('user_id', Auth::id())->first();
+        $unit = $this->scopedUnit();
+        $zoneId = $this->myZoneId() ?: ($request->filled('zone_id') ? (int) $request->zone_id : null);
 
         // ── Ask FUMMA whether this phone is an active FUMMA member ──
         // Done before the DB transaction so the HTTP call never holds it open.
@@ -142,7 +142,7 @@ class UnitAdminController extends Controller
 
         // ── Create user + profile + approve, all atomically ──
         try {
-            $profile = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $unitAdmin, $photoPath, $email, $isFummaMember) {
+            $profile = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $unit, $zoneId, $photoPath, $email, $isFummaMember) {
                 $user = \App\Models\User::create([
                     'name'      => $request->name,
                     'email'     => $email,               // null when left blank
@@ -154,9 +154,10 @@ class UnitAdminController extends Controller
 
                 $profile = \App\Models\MemberProfile::create([
                     'user_id'         => $user->id,
-                    'unit_id'         => $unitAdmin->unit_id,
-                    'district_id'     => $unitAdmin->unit->district_id,
-                    'state_id'        => State::fixed()?->id ?? $unitAdmin->unit->district->state_id,
+                    'unit_id'         => $unit->id,
+                    'zone_id'         => $zoneId,
+                    'district_id'     => $unit->district_id,
+                    'state_id'        => \App\Models\State::fixed()?->id ?? $unit->district->state_id,
                     'status'          => 'PENDING',
                     'dob'             => $request->dob,
                     'organization'    => $request->organization,
@@ -214,9 +215,8 @@ class UnitAdminController extends Controller
     // ── null-safe relations so the JSON response can't 500 ──
     public function memberDetail($id)
     {
-        $unitId = $this->myUnitId();
-        $member = MemberProfile::with(['user', 'unit', 'district', 'state'])
-                    ->where('unit_id', $unitId)
+        $member = $this->scopedMembersQuery()
+                    ->with(['user', 'unit', 'zone', 'district', 'state'])
                     ->findOrFail($id);
 
         return response()->json([
@@ -246,9 +246,8 @@ class UnitAdminController extends Controller
             'id' => 'required|exists:member_profiles,id',
         ]);
 
-        $unitId  = $this->myUnitId();
-        $profile = MemberProfile::with(['user', 'unit'])
-                        ->where('unit_id', $unitId)
+        $profile = $this->scopedMembersQuery()
+                        ->with(['user', 'unit'])
                         ->findOrFail($request->id);
 
         if (!in_array($profile->status, ['PENDING', 'REJECTED'])) {
@@ -292,9 +291,8 @@ class UnitAdminController extends Controller
             'reason' => 'nullable|string',
         ]);
 
-        $unitId  = $this->myUnitId();
-        $profile = MemberProfile::with(['user', 'unit'])
-                        ->where('unit_id', $unitId)
+        $profile = $this->scopedMembersQuery()
+                        ->with(['user', 'unit'])
                         ->findOrFail($request->id);
 
         if (!in_array($profile->status, ['PENDING', 'APPROVED'])) {
@@ -336,14 +334,14 @@ class UnitAdminController extends Controller
     ]);
 
     // Verify the logged-in unit admin's password
-    $admin = Auth::guard('unit_admin')->user() ?? Auth::user();
+    $admin = Auth::guard($this->isZoneAdmin() ? 'zone_admin' : 'unit_admin')->user() ?? Auth::user();
 
     if (!$admin || !Hash::check($request->password, $admin->password)) {
         return back()->with('error', 'Incorrect password. Member was not deleted.');
     }
 
-    // Only members inside this admin's own unit
-    $profile = MemberProfile::where('unit_id', $this->myUnitId())->find($request->id);
+    // Only members inside this admin's own unit/zone
+    $profile = $this->scopedMembersQuery()->find($request->id);
 
     if (!$profile) {
         return back()->with('error', 'This member does not belong to your unit.');
@@ -537,7 +535,7 @@ class UnitAdminController extends Controller
     public function events()
     {
         // user_ids of members in MY unit
-        $unitUserIds = MemberProfile::where('unit_id', $this->myUnitId())->select('user_id');
+        $unitUserIds = $this->scopedMembersQuery()->select('user_id');
 
         return view('unit-admin.events', [
             'events' => Event::with('createdBy')
@@ -793,11 +791,11 @@ class UnitAdminController extends Controller
             'csv_file' => 'required|file|mimes:csv,txt|max:2048',
         ]);
 
-        $unitAdmin  = \App\Models\UnitAdmin::with('unit.district.state')
-                        ->where('user_id', Auth::id())->first();
-        $unitId     = $unitAdmin->unit_id;
-        $districtId = $unitAdmin->unit->district_id;
-        $stateId    = State::fixed()?->id ?? $unitAdmin->unit->district->state_id;
+        $unit       = $this->scopedUnit();
+        $unitId     = $unit->id;
+        $zoneId     = $this->myZoneId();
+        $districtId = $unit->district_id;
+        $stateId    = \App\Models\State::fixed()?->id ?? $unit->district->state_id;
 
         $handle = fopen($request->file('csv_file')->getRealPath(), 'r');
         fgetcsv($handle); // skip header
@@ -907,6 +905,7 @@ class UnitAdminController extends Controller
                     \App\Models\MemberProfile::create([
                         'user_id'         => $user->id,
                         'unit_id'         => $unitId,
+                        'zone_id'         => $zoneId,
                         'district_id'     => $districtId,
                         'state_id'        => $stateId,
                         'status'          => 'PENDING',
@@ -955,8 +954,7 @@ class UnitAdminController extends Controller
     {
         $unitId = $this->myUnitId();
 
-        $unitUserIds = \App\Models\MemberProfile::where('unit_id', $unitId)
-                        ->pluck('user_id');
+        $unitUserIds = $this->scopedMembersQuery()->pluck('user_id');
 
         $query = Payment::with(['user', 'memberProfile.unit', 'memberProfile.district'])
                     ->whereIn('user_id', $unitUserIds)
@@ -1222,13 +1220,12 @@ class UnitAdminController extends Controller
             ->find($id);
 
         if (!$committee) {
-            return redirect()->route('unit-admin.committees')->with('error', 'Committee not found!');
+            return redirect()->route(($this->isZoneAdmin() ? 'zone-admin.' : 'unit-admin.') . 'committees')->with('error', 'Committee not found!');
         }
 
         $assignedIds = $committee->members->pluck('id');
 
-        $availableMembers = \App\Models\MemberProfile::with('user')
-            ->where('unit_id', $unitId)
+        $availableMembers = $this->scopedMembersQuery()->with('user')
             ->where('status', 'APPROVED')
             ->whereNotIn('id', $assignedIds)
             ->get();
@@ -1251,7 +1248,7 @@ class UnitAdminController extends Controller
         $committee = \App\Models\Committee::where('created_by', Auth::id())
             ->findOrFail($request->committee_id);
 
-        $member = \App\Models\MemberProfile::where('unit_id', $unitId)
+        $member = $this->scopedMembersQuery()
             ->findOrFail($request->member_profile_id);
 
         if ($committee->members()->where('member_profiles.id', $member->id)->exists()) {
@@ -1476,7 +1473,7 @@ class UnitAdminController extends Controller
         $fee = \App\Models\OtherFee::where('created_by', Auth::id())->find($id);
 
         if (!$fee) {
-            return redirect()->route('unit-admin.other-fees')->with('error', 'Fee not found!');
+            return redirect()->route(($this->isZoneAdmin() ? 'zone-admin.' : 'unit-admin.') . 'other-fees')->with('error', 'Fee not found!');
         }
 
         $payments = $fee->payments()
@@ -1513,8 +1510,7 @@ class UnitAdminController extends Controller
                 ])
                 ->latest()
                 ->paginate(20),
-            'allMembers' => \App\Models\MemberProfile::with('user')
-                ->where('unit_id', $unitId)
+            'allMembers' => $this->scopedMembersQuery()->with('user')
                 ->where('status', 'APPROVED')
                 ->get(),
         ]);
@@ -1537,7 +1533,7 @@ class UnitAdminController extends Controller
             'member_ids.required' => 'Select at least one member for this scheme.',
         ]);
 
-        $validMemberIds = \App\Models\MemberProfile::where('unit_id', $unitId)
+        $validMemberIds = $this->scopedMembersQuery()
             ->whereIn('id', $request->member_ids)
             ->pluck('id');
 
@@ -1587,7 +1583,7 @@ class UnitAdminController extends Controller
             'end_date'        => $request->end_date,
         ]);
 
-        $validMemberIds = \App\Models\MemberProfile::where('unit_id', $unitId)
+        $validMemberIds = $this->scopedMembersQuery()
             ->whereIn('id', $request->member_ids)
             ->pluck('id');
 
@@ -1663,7 +1659,7 @@ class UnitAdminController extends Controller
         $scheme = \App\Models\Scheme::where('created_by', Auth::id())->find($id);
 
         if (!$scheme) {
-            return redirect()->route('unit-admin.schemes')->with('error', 'Scheme not found!');
+            return redirect()->route(($this->isZoneAdmin() ? 'zone-admin.' : 'unit-admin.') . 'schemes')->with('error', 'Scheme not found!');
         }
 
         $dues = $scheme->dues()
@@ -1755,6 +1751,7 @@ class UnitAdminController extends Controller
             'status'       => $request->status,
             'created_by'   => Auth::id(),
             'unit_id'      => $this->myUnitId(),   // ← local to this unit only
+            'zone_id'      => $this->myZoneId(),   // ← local to this zone when Zone Admin
         ]);
 
         return back()->with('success', 'Expense recorded successfully!');
@@ -1817,6 +1814,11 @@ class UnitAdminController extends Controller
     // ─────────────────────────────────
     public function logout(Request $request)
     {
+        if ($this->isZoneAdmin()) {
+            Auth::guard('zone_admin')->logout();
+            return redirect()->route('zone-admin.login');
+        }
+
         Auth::guard('unit_admin')->logout();
         return redirect()->route('unit-admin.login');
     }

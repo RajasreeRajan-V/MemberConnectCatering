@@ -57,7 +57,7 @@
   <div class="logo">
     <div class="logo-icon">🎓</div>
     <div class="logo-text">ECA</div>
-    <div class="logo-sub">Education Consultancy Association</div>
+    <div class="logo-sub">Member Association</div>
   </div>
 
   <div id="formSection">

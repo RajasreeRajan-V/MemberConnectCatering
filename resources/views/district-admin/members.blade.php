@@ -20,9 +20,9 @@
         </select>
       </div>
       <div class="fg" style="margin:0;flex:1;min-width:120px;">
-        <label>Taluk</label>
+        <label>Meghala</label>
         <select name="unit_id">
-          <option value="">All Taluk</option>
+          <option value="">All Meghala</option>
           @foreach($units as $unit)
             <option value="{{ $unit->id }}" {{ ($unit_id ?? '') == $unit->id ? 'selected' : '' }}>
               {{ $unit->name }}
@@ -66,7 +66,7 @@
           <tr>
             <th>Member</th>
             <th>Phone</th>
-            <th>Taluk</th>
+            <th>Meghala</th>
             <th>Membership ID</th>
             <th>FUMMA</th>
             <th class="hide-mobile">Organization</th>
@@ -260,16 +260,27 @@
 
       <div style="padding:6px 18px 0;font-size:10px;font-weight:700;
                   text-transform:uppercase;letter-spacing:1px;color:var(--accent);">
-        Taluk
+        Meghala &amp; Zone
       </div>
-      <div class="fgrid c1">
+      <div class="fgrid">
         <div class="fg">
-          <label>Taluk</label>
-          <select name="unit_id" id="addMemberUnit" required>
-            <option value="">Select Taluk</option>
+          <label>Meghala</label>
+          <select name="unit_id" id="addMemberUnit" onchange="onDistrictMemberMeghalaChange()" required>
+            <option value="">Select Meghala</option>
             @foreach($units as $unit)
               <option value="{{ $unit->id }}" {{ old('unit_id') == $unit->id ? 'selected' : '' }}>
                 {{ $unit->name }}
+              </option>
+            @endforeach
+          </select>
+        </div>
+        <div class="fg">
+          <label>Zone</label>
+          <select name="zone_id" id="addMemberZone" onchange="onDistrictMemberZoneChange()">
+            <option value="">Select Zone</option>
+            @foreach($zones as $zone)
+              <option value="{{ $zone->id }}" data-unit-id="{{ $zone->unit_id }}" {{ old('zone_id') == $zone->id ? 'selected' : '' }}>
+                {{ $zone->name }} ({{ $zone->unit?->name }})
               </option>
             @endforeach
           </select>
@@ -420,7 +431,40 @@
       if (el) el.value = '';
     });
     const unitSel = document.getElementById('addMemberUnit');
+    const zoneSel = document.getElementById('addMemberZone');
     if (unitSel) unitSel.value = '';
+    if (zoneSel) zoneSel.value = '';
+    if (typeof filterDistrictZones === 'function') filterDistrictZones('');
+  }
+
+  function filterDistrictZones(unitId) {
+    const zoneSel = document.getElementById('addMemberZone');
+    if (!zoneSel) return;
+    Array.from(zoneSel.options).forEach(opt => {
+      if (!opt.value) return;
+      const match = !unitId || opt.getAttribute('data-unit-id') === String(unitId);
+      opt.style.display = match ? '' : 'none';
+      opt.disabled = !match;
+    });
+    if (zoneSel.selectedOptions[0] && zoneSel.selectedOptions[0].disabled) {
+      zoneSel.value = '';
+    }
+  }
+
+  function onDistrictMemberMeghalaChange() {
+    const unitId = document.getElementById('addMemberUnit').value;
+    document.getElementById('addMemberZone').value = '';
+    filterDistrictZones(unitId);
+  }
+
+  function onDistrictMemberZoneChange() {
+    const zoneSel = document.getElementById('addMemberZone');
+    const opt = zoneSel.selectedOptions[0];
+    if (zoneSel.value && opt) {
+      const unitId = opt.getAttribute('data-unit-id') || '';
+      document.getElementById('addMemberUnit').value = unitId;
+      filterDistrictZones(unitId);
+    }
   }
 
   function resetRejectMemberModal() {

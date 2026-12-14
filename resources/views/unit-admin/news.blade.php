@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'News')
 @section('page_title', 'News & Announcements')
 
@@ -81,7 +81,7 @@
                 <i class="fas fa-edit"></i>
               </div>
 
-              <form method="POST" action="{{ route('unit-admin.news.toggle-status') }}" style="display:inline">
+              <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'news.toggle-status') }}" style="display:inline">
                 @csrf
                 <input type="hidden" name="id" value="{{ $item->id }}">
                 <button type="submit"
@@ -92,7 +92,7 @@
                 </button>
               </form>
 
-              <form method="POST" action="{{ route('unit-admin.news.delete') }}" style="display:inline"
+              <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'news.delete') }}" style="display:inline"
                     onsubmit="return confirm('Delete this news?')">
                 @csrf @method('DELETE')
                 <input type="hidden" name="id" value="{{ $item->id }}">
@@ -127,7 +127,7 @@
       <span class="mt2">Create News / Announcement</span>
       <div class="mc3" onclick="resetAddNewsModal(); cm('addNewsM')"><i class="fas fa-times"></i></div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.news.store') }}" enctype="multipart/form-data" id="addNewsForm">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'news.store') }}" enctype="multipart/form-data" id="addNewsForm">
       @csrf
       <input type="hidden" name="form" value="create">
 
@@ -185,7 +185,7 @@
       <span class="mt2">Edit News</span>
       <div class="mc3" onclick="resetEditNewsModal(); cm('editNewsM')"><i class="fas fa-times"></i></div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.news.update') }}" enctype="multipart/form-data" id="editNewsForm">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'news.update') }}" enctype="multipart/form-data" id="editNewsForm">
       @csrf
       <input type="hidden" name="form" value="edit">
       <input type="hidden" name="id" id="editNewsId" value="{{ old('form') === 'edit' ? old('id') : '' }}">

@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Dashboard')
 @section('page_title', 'Dashboard')
 
@@ -27,7 +27,7 @@
       {{ now()->format('d M Y') }}
     </div>
   </div>
-  <a href="{{ route('unit-admin.reports') }}" class="btn bp bsm">
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'reports') }}" class="btn bp bsm">
     <i class="fas fa-chart-bar"></i> View Reports
   </a>
 </div>
@@ -35,7 +35,7 @@
 {{-- ══ STAT CARDS (clickable, admin-dashboard style) ══ --}}
 <div class="sg">
 
-  <a href="{{ route('unit-admin.members') }}" class="sc" style="--ca:var(--accent);text-decoration:none;">
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'members') }}" class="sc" style="--ca:var(--accent);text-decoration:none;">
     <div class="st">
       <div class="si" style="background:rgba(79,142,247,0.15)">
         <i class="fas fa-users" style="color:var(--accent)"></i>
@@ -46,7 +46,7 @@
     <div class="sl2">Total Members</div>
   </a>
 
-  <a href="{{ route('unit-admin.members') }}?status=PENDING" class="sc" style="--ca:var(--orange);text-decoration:none;">
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'members') }}?status=PENDING" class="sc" style="--ca:var(--orange);text-decoration:none;">
     <div class="st">
       <div class="si" style="background:rgba(251,146,60,0.15)">
         <i class="fas fa-clock" style="color:var(--orange)"></i>
@@ -57,7 +57,7 @@
     <div class="sl2">Pending Approval</div>
   </a>
 
-  <a href="{{ route('unit-admin.members') }}?status=APPROVED" class="sc" style="--ca:var(--accent);text-decoration:none;">
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'members') }}?status=APPROVED" class="sc" style="--ca:var(--accent);text-decoration:none;">
     <div class="st">
       <div class="si" style="background:rgba(79,142,247,0.15)">
         <i class="fas fa-user-check" style="color:var(--accent)"></i>
@@ -70,7 +70,7 @@
 
  
 
-  <a href="{{ route('unit-admin.members') }}?status=REJECTED" class="sc" style="--ca:var(--red);text-decoration:none;">
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'members') }}?status=REJECTED" class="sc" style="--ca:var(--red);text-decoration:none;">
     <div class="st">
       <div class="si" style="background:rgba(248,113,113,0.15)">
         <i class="fas fa-times-circle" style="color:var(--red)"></i>
@@ -81,7 +81,7 @@
     <div class="sl2">Rejected Members</div>
   </a>
 
-  <a href="{{ route('unit-admin.events') }}" class="sc" style="--ca:var(--purple);text-decoration:none;">
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'events') }}" class="sc" style="--ca:var(--purple);text-decoration:none;">
     <div class="st">
       <div class="si" style="background:rgba(167,139,250,0.15)">
         <i class="fas fa-calendar-alt" style="color:var(--purple)"></i>
@@ -92,7 +92,7 @@
     <div class="sl2">Upcoming Events</div>
   </a>
 
-  <a href="{{ route('unit-admin.committees') }}" class="sc" style="--ca:#22d3ee;text-decoration:none;">
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'committees') }}" class="sc" style="--ca:#22d3ee;text-decoration:none;">
     <div class="st">
       <div class="si" style="background:rgba(34,211,238,0.15)">
         <i class="fas fa-users-gear" style="color:#22d3ee"></i>
@@ -103,7 +103,7 @@
     <div class="sl2">Committees</div>
   </a>
 
-  <a href="{{ route('unit-admin.schemes') }}" class="sc" style="--ca:var(--gold);text-decoration:none;">
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'schemes') }}" class="sc" style="--ca:var(--gold);text-decoration:none;">
     <div class="st">
       <div class="si" style="background:rgba(245,200,66,0.15)">
         <i class="fas fa-piggy-bank" style="color:var(--gold)"></i>
@@ -123,7 +123,7 @@
   <div class="card" style="margin:0">
     <div class="ch">
       <div class="ct"><i class="fas fa-chart-line"></i> Monthly Registrations — Last 6 Months</div>
-      <a href="{{ route('unit-admin.reports') }}" class="ca">Full report →</a>
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'reports') }}" class="ca">Full report →</a>
     </div>
     <div style="padding:18px;height:220px;position:relative;">
       <canvas id="lineChart"></canvas>
@@ -146,10 +146,10 @@
       </div>
       <div style="width:100%;display:flex;flex-direction:column;gap:5px;">
         @foreach([
-          ['Active',   'var(--green)',  $activeMembers,   route('unit-admin.members').'?status=ACTIVE'],
-          ['Approved', 'var(--accent)', $approvedMembers, route('unit-admin.members').'?status=APPROVED'],
-          ['Pending',  'var(--orange)', $pendingMembers,  route('unit-admin.members').'?status=PENDING'],
-          ['Rejected', 'var(--red)',    $rejectedMembers, route('unit-admin.members').'?status=REJECTED'],
+          ['Active',   'var(--green)',  $activeMembers,   route(($rp ?? 'unit-admin.') . 'members').'?status=ACTIVE'],
+          ['Approved', 'var(--accent)', $approvedMembers, route(($rp ?? 'unit-admin.') . 'members').'?status=APPROVED'],
+          ['Pending',  'var(--orange)', $pendingMembers,  route(($rp ?? 'unit-admin.') . 'members').'?status=PENDING'],
+          ['Rejected', 'var(--red)',    $rejectedMembers, route(($rp ?? 'unit-admin.') . 'members').'?status=REJECTED'],
         ] as [$lbl,$col,$cnt,$href])
         <a href="{{ $href }}"
            style="display:flex;align-items:center;justify-content:space-between;
@@ -189,7 +189,7 @@
     </div>
     <div style="padding:14px 18px;display:flex;flex-direction:column;gap:8px;">
 
-      <a href="{{ route('unit-admin.committees') }}"
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'committees') }}"
          style="display:flex;justify-content:space-between;align-items:center;
                 padding:10px 12px;border-radius:8px;text-decoration:none;
                 border:1px solid rgba(34,211,238,0.2);background:rgba(34,211,238,0.05);transition:all 0.2s;"
@@ -205,7 +205,7 @@
         <i class="fas fa-arrow-right" style="color:#22d3ee;font-size:11px;"></i>
       </a>
 
-      <a href="{{ route('unit-admin.schemes') }}"
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'schemes') }}"
          style="display:flex;justify-content:space-between;align-items:center;
                 padding:10px 12px;border-radius:8px;text-decoration:none;
                 border:1px solid rgba(245,200,66,0.2);background:rgba(245,200,66,0.05);transition:all 0.2s;"
@@ -221,7 +221,7 @@
         <i class="fas fa-arrow-right" style="color:var(--gold);font-size:11px;"></i>
       </a>
 
-      <a href="{{ route('unit-admin.other-fees') }}"
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'other-fees') }}"
          style="display:flex;justify-content:space-between;align-items:center;
                 padding:10px 12px;border-radius:8px;text-decoration:none;
                 border:1px solid rgba(79,142,247,0.2);background:rgba(79,142,247,0.05);transition:all 0.2s;"
@@ -237,7 +237,7 @@
         <i class="fas fa-arrow-right" style="color:var(--accent);font-size:11px;"></i>
       </a>
 
-      <a href="{{ route('unit-admin.fundraising') }}"
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'fundraising') }}"
          style="display:flex;justify-content:space-between;align-items:center;
                 padding:10px 12px;border-radius:8px;text-decoration:none;
                 border:1px solid rgba(167,139,250,0.2);background:rgba(167,139,250,0.05);transition:all 0.2s;"
@@ -275,7 +275,7 @@
         ₹{{ number_format($totalRevenue) }}
       </div>
       <div style="font-size:11px;color:var(--text-dim);">Total Revenue Collected</div>
-      <a href="{{ route('unit-admin.reports') }}" class="ca" style="margin-top:6px;">Full report →</a>
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'reports') }}" class="ca" style="margin-top:6px;">Full report →</a>
     </div>
   </div>
 
@@ -283,12 +283,12 @@
   <div class="card" style="margin:0">
     <div class="ch">
       <div class="ct"><i class="fas fa-users"></i> Recent Members</div>
-      <a href="{{ route('unit-admin.members') }}" class="ca">View all →</a>
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'members') }}" class="ca">View all →</a>
     </div>
     @if($recentMembers->isEmpty())
       <div class="empty-state">
         <i class="fas fa-users"></i>
-        <p>No members in your Taluk yet</p>
+        <p>No members in your Meghala yet</p>
       </div>
     @else
       <div class="tw">
@@ -335,7 +335,7 @@
               <td>
                 @if($m->status === 'PENDING')
                   <div class="abr">
-                    <form method="POST" action="{{ route('unit-admin.members.approve') }}" style="display:inline;">
+                    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'members.approve') }}" style="display:inline;">
                       @csrf
                       <input type="hidden" name="id" value="{{ $m->id }}">
                       <button type="submit" class="ab app" title="Approve"
@@ -343,7 +343,7 @@
                         <i class="fas fa-check"></i>
                       </button>
                     </form>
-                    <form method="POST" action="{{ route('unit-admin.members.reject') }}" style="display:inline;">
+                    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'members.reject') }}" style="display:inline;">
                       @csrf
                       <input type="hidden" name="id" value="{{ $m->id }}">
                       <button type="submit" class="ab rej" title="Reject"
@@ -368,7 +368,7 @@
   <div class="card" style="margin:0">
     <div class="ch">
       <div class="ct"><i class="fas fa-calendar-alt"></i> Upcoming Events</div>
-      <a href="{{ route('unit-admin.events') }}" class="ca">All →</a>
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'events') }}" class="ca">All →</a>
     </div>
     @if($upcomingEvents->isEmpty())
       <div class="empty-state" style="padding:24px;">
@@ -399,7 +399,7 @@
             <i class="fas fa-clock" style="color:var(--accent);"></i>
             {{ \Carbon\Carbon::parse($ev->event_time)->format('g:i A') }}
           </div>
-          <a href="{{ route('unit-admin.events.registrations', $ev->id) }}"
+          <a href="{{ route(($rp ?? 'unit-admin.') . 'events.registrations', $ev->id) }}"
              class="btn bo bsm" style="font-size:10px;width:100%;justify-content:center;">
             <i class="fas fa-list-ul"></i> Registrations
           </a>
@@ -428,7 +428,7 @@
       Review and approve or reject pending applications
     </div>
   </div>
-  <a href="{{ route('unit-admin.members') }}?status=PENDING" class="btn bsm"
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'members') }}?status=PENDING" class="btn bsm"
      style="background:rgba(251,146,60,0.15);color:var(--orange);border:1px solid rgba(251,146,60,0.3);">
     <i class="fas fa-arrow-right"></i> Review Now
   </a>

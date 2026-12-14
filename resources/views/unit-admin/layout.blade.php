@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fumma Unit Admin - @yield('title')</title>
+  <title>ServeNet Meghala Admin - @yield('title')</title>
   <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
@@ -375,14 +375,14 @@
     <div class="sl">
       <div class="sl-row">
         <div class="sl-icon">🎓</div>
-        <span class="sl-text">Fumma</span>
+        <span class="sl-text">ServeNet</span>
       </div>
-      <div class="sl-sub">Unit Admin Panel</div>
+      <div class="sl-sub">Meghala Admin Panel</div>
     </div>
 
-    {{-- Unit info badge --}}
+    {{-- Meghala info badge --}}
     <div class="unit-info">
-      <div class="ui-label">Your Unit</div>
+      <div class="ui-label">Your Meghala</div>
       <div class="ui-name">{{ auth()->user()->unitAdmin->unit->name ?? '—' }}</div>
     </div>
 
@@ -393,7 +393,11 @@
         <i class="fas fa-th-large"></i>Dashboard
       </a>
 
-      <div class="ns">Members</div>
+      <div class="ns">Zones &amp; Members</div>
+      <a class="ni {{ request()->routeIs('unit-admin.zones*') ? 'active' : '' }}"
+         href="{{ route('unit-admin.zones') }}" onclick="closeSidebar()">
+        <i class="fas fa-map-pin"></i>Zone Management
+      </a>
       <a class="ni {{ request()->routeIs('unit-admin.members*') ? 'active' : '' }}"
          href="{{ route('unit-admin.members') }}" onclick="closeSidebar()">
         <i class="fas fa-users"></i>Members
@@ -407,6 +411,10 @@
       <a class="ni {{ request()->routeIs('unit-admin.news*') ? 'active' : '' }}"
          href="{{ route('unit-admin.news') }}" onclick="closeSidebar()">
         <i class="fas fa-newspaper"></i>News
+      </a>
+      <a class="ni {{ request()->routeIs('unit-admin.announcements*') ? 'active' : '' }}"
+         href="{{ route('unit-admin.announcements') }}" onclick="closeSidebar()">
+        <i class="fas fa-bullhorn"></i>Announcements
       </a>
       <a class="ni {{ request()->routeIs('unit-admin.events*') ? 'active' : '' }}"
          href="{{ route('unit-admin.events') }}" onclick="closeSidebar()">
@@ -445,9 +453,17 @@
 </a>
 
       <div class="ns">Analytics</div>
+      <a class="ni {{ request()->routeIs('unit-admin.payments*') ? 'active' : '' }}"
+         href="{{ route('unit-admin.payments') }}" onclick="closeSidebar()">
+        <i class="fas fa-credit-card"></i>Payments
+      </a>
       <a class="ni {{ request()->routeIs('unit-admin.reports*') ? 'active' : '' }}"
          href="{{ route('unit-admin.reports') }}" onclick="closeSidebar()">
         <i class="fas fa-chart-bar"></i>Reports
+      </a>
+      <a class="ni {{ request()->routeIs('unit-admin.balance-sheet*') ? 'active' : '' }}"
+         href="{{ route('unit-admin.balance-sheet') }}" onclick="closeSidebar()">
+        <i class="fas fa-balance-scale"></i>Balance Sheet
       </a>
       
       <a class="ni {{ request()->routeIs('unit-admin.renewals-manage*') ? 'active' : '' }}"

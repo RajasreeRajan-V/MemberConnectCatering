@@ -12,25 +12,23 @@ use App\Models\FundraisingCampaign;
 use App\Models\Committee;
 use App\Models\OtherFee;
 use App\Models\Scheme;
+use App\Traits\UnitOrZoneScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class UnitAdminReportController extends Controller
 {
-    private function myUnitId(): int
-    {
-        return UnitAdmin::where('user_id', Auth::id())->value('unit_id');
-    }
+    use UnitOrZoneScope;
 
     private function unitUserIds(int $unitId)
     {
-        return MemberProfile::where('unit_id', $unitId)->pluck('user_id');
+        return $this->scopedMembersQuery()->pluck('user_id');
     }
 
     public function index()
     {
         $unitId = $this->myUnitId();
-        $unit   = Unit::with('district.state')->find($unitId);
+        $unit   = $this->scopedUnit();
         $userId = Auth::id();
 
         $unitUserIds = $this->unitUserIds($unitId);
@@ -45,11 +43,11 @@ class UnitAdminReportController extends Controller
             'unit' => $unit,
 
             // ── member counts ──
-            'totalMembers'    => MemberProfile::where('unit_id', $unitId)->count(),
-            'activeMembers'   => MemberProfile::where('unit_id', $unitId)->where('status', 'ACTIVE')->count(),
-            'approvedMembers' => MemberProfile::where('unit_id', $unitId)->where('status', 'APPROVED')->count(),
-            'pendingMembers'  => MemberProfile::where('unit_id', $unitId)->where('status', 'PENDING')->count(),
-            'rejectedMembers' => MemberProfile::where('unit_id', $unitId)->where('status', 'REJECTED')->count(),
+            'totalMembers'    => $this->scopedMembersQuery()->count(),
+            'activeMembers'   => $this->scopedMembersQuery()->where('status', 'ACTIVE')->count(),
+            'approvedMembers' => $this->scopedMembersQuery()->where('status', 'APPROVED')->count(),
+            'pendingMembers'  => $this->scopedMembersQuery()->where('status', 'PENDING')->count(),
+            'rejectedMembers' => $this->scopedMembersQuery()->where('status', 'REJECTED')->count(),
 
             // ── revenue ──
             'totalRevenue'   => $totalAmountCollected,
@@ -58,7 +56,7 @@ class UnitAdminReportController extends Controller
             'renewalRevenue' => $renewalRevenue,
 
             // ── monthly registrations (last 6 months) ──
-            'monthlyData' => MemberProfile::where('unit_id', $unitId)
+            'monthlyData' => $this->scopedMembersQuery()
                 ->selectRaw('MONTH(created_at) as month, YEAR(created_at) as year, COUNT(*) as count')
                 ->where('created_at', '>=', now()->subMonths(6))
                 ->groupBy('year', 'month')->orderBy('year')->orderBy('month')->get(),
@@ -160,8 +158,7 @@ class UnitAdminReportController extends Controller
         $unit     = Unit::find($unitId);
         $unitName = $unit?->name ?? 'unit';
 
-        $query = MemberProfile::with(['user', 'district', 'state'])
-                    ->where('unit_id', $unitId);
+        $query = $this->scopedMembersQuery()->with(['user', 'district', 'state']);
 
         if ($request->filled('status'))    $query->where('status', $request->status);
         if ($request->filled('month'))     $query->whereMonth('created_at', $request->month);
@@ -208,5 +205,53 @@ class UnitAdminReportController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    public function balanceSheet(Request $request)
+    {
+        $unitId = $this->myUnitId();
+        $zoneId = $this->myZoneId();
+        $unit = $this->scopedUnit();
+        $zone = $zoneId ? \App\Models\Zone::find($zoneId) : null;
+
+        $memberQuery = $this->scopedMembersQuery();
+        $userIds = (clone $memberQuery)->pluck('user_id');
+        $profileIds = (clone $memberQuery)->pluck('id');
+
+        $collections = (float) Payment::whereIn('user_id', $userIds)->where('status', 'SUCCESS')->sum('amount')
+            + (float) \App\Models\PaymentTransaction::whereIn('user_id', $userIds)->where('status', 'SUCCESS')->sum('amount');
+
+        $pendingDues = (float) \App\Models\MonthlyFeeDue::whereIn('member_profile_id', $profileIds)->whereIn('status', ['DUE', 'OVERDUE'])->sum('amount')
+            + (float) \App\Models\SchemeFeeDue::whereIn('member_profile_id', $profileIds)->whereIn('status', ['DUE', 'OVERDUE'])->sum('amount');
+
+        $expenses = (float) \App\Models\Expense::where('unit_id', $unitId)
+            ->when($zoneId, fn($q) => $q->where('zone_id', $zoneId))
+            ->whereIn('status', ['APPROVED', 'PAID'])
+            ->sum('amount');
+
+        $netBalance = round($collections - $expenses, 2);
+
+        $zoneBreakdown = [];
+        if (!$zoneId) {
+            $zoneBreakdown = \App\Models\Zone::where('unit_id', $unitId)->orderBy('name')->get()->map(function ($z) {
+                $zUserIds = MemberProfile::where('zone_id', $z->id)->pluck('user_id');
+                $zProfIds = MemberProfile::where('zone_id', $z->id)->pluck('id');
+                $zColl = (float) Payment::whereIn('user_id', $zUserIds)->where('status', 'SUCCESS')->sum('amount')
+                    + (float) \App\Models\PaymentTransaction::whereIn('user_id', $zUserIds)->where('status', 'SUCCESS')->sum('amount');
+                $zExp = (float) \App\Models\Expense::where('zone_id', $z->id)->whereIn('status', ['APPROVED', 'PAID'])->sum('amount');
+                $zDue = (float) \App\Models\MonthlyFeeDue::whereIn('member_profile_id', $zProfIds)->whereIn('status', ['DUE', 'OVERDUE'])->sum('amount')
+                    + (float) \App\Models\SchemeFeeDue::whereIn('member_profile_id', $zProfIds)->whereIn('status', ['DUE', 'OVERDUE'])->sum('amount');
+                return [
+                    'zone' => $z,
+                    'members' => $zProfIds->count(),
+                    'collections' => $zColl,
+                    'expenses' => $zExp,
+                    'pending' => $zDue,
+                    'net' => $zColl - $zExp,
+                ];
+            });
+        }
+
+        return view('unit-admin.balance-sheet', compact('unit', 'zone', 'collections', 'pendingDues', 'expenses', 'netBalance', 'zoneBreakdown'));
     }
 }

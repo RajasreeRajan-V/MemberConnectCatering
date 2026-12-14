@@ -257,7 +257,16 @@ public function loginV2(Request $request)
     }
 
     if (!$user->is_active) {
-        return ApiResponse::error('Your account is disabled. Contact admin.', 403);
+        $p = $memberProfile ?: \App\Models\MemberProfile::where('user_id', $user->id)->first();
+        return response()->json([
+            'status'      => '0',
+            'status_code' => '403',
+            'message'     => $p?->inactive_message ?: 'Your account is disabled. Contact admin.',
+            'data'        => [
+                'is_active'        => '0',
+                'inactive_message' => (string) ($p?->inactive_message ?: 'Your account is disabled. Contact admin.'),
+            ],
+        ], 403);
     }
 
     // ══════════ member ══════════
@@ -270,14 +279,15 @@ public function loginV2(Request $request)
 
         if (in_array($profile->status, ['PENDING', 'REJECTED'])) {
             return response()->json([
-                'status'      => 0,
-                'status_code' => 403,
+                'status'      => '0',
+                'status_code' => '403',
                 'message'     => $profile->status === 'PENDING'
                                     ? 'Your registration is under review by the unit admin.'
-                                    : 'Your registration was rejected. Please contact your unit admin.',
+                                    : 'Account is rejected',
                 'data'        => [
-                    'approval_status' => $profile->status === 'PENDING' ? 'under_review' : 'rejected',
-                ]
+                    'approval_status'  => $profile->status === 'PENDING' ? 'under_review' : 'rejected',
+                    'rejection_reason' => (string) ($profile->rejection_reason ?? ''),
+                ],
             ], 403);
         }
 
@@ -286,28 +296,36 @@ public function loginV2(Request $request)
         }
 
         $token = $this->issueToken($user);
-        $profile->load(['unit', 'district', 'state']);
+        $profile->load(['unit', 'zone', 'district', 'state']);
+
+        $regStatus = strtolower((string) ($profile->registration_fee_status ?? 'PENDING'));
+        $regPaid = $regStatus === 'paid' ? '1' : '0';
 
         return $this->loginSuccess([
-            'user_id'         => (string) $user->id,
-            'name'            => $user->name,
-            'email'           => $user->email ?? '',
-            'phone'           => $user->phone,
-            'role'            => $user->role,
-            'token'           => $token,
-            'membership_id'   => $profile->membership_id,
-            'joined_date'     => (string) $profile->joined_date,
-            'dob'             => (string) $profile->dob,
-            'organization'    => $profile->organization,
-            'photo'           => $profile->photo ? asset('storage/' . $profile->photo) : null,
-            'unit_id'         => (string) $profile->unit_id,
-            'unit_name'       => $profile->unit->name ?? null,
-            'district_id'     => (string) $profile->district_id,
-            'district_name'   => $profile->district->name ?? null,
-            'state_id'        => (string) $profile->state_id,
-            'state_name'      => $profile->state->name ?? null,
-            'approval_status' => 'approved',
-            'payment_status'  => 'not_required',
+            'user_id'               => (string) $user->id,
+            'name'                  => $user->name,
+            'email'                 => $user->email ?? '',
+            'phone'                 => $user->phone,
+            'role'                  => $user->role,
+            'token'                 => $token,
+            'membership_id'         => (string) ($profile->membership_id ?? ''),
+            'joined_date'           => $profile->joined_date ? Carbon::parse($profile->joined_date)->format('Y-m-d') : '',
+            'dob'                   => $profile->dob ? Carbon::parse($profile->dob)->format('Y-m-d') : '',
+            'organization'          => (string) ($profile->organization ?? ''),
+            'photo'                 => $profile->photo ? asset('storage/' . $profile->photo) : '',
+            'state_name'            => (string) ($profile->state->name ?? ''),
+            'district_id'           => (string) ($profile->district_id ?? ''),
+            'district_name'         => (string) ($profile->district->name ?? ''),
+            'meghala_id'            => (string) ($profile->unit_id ?? ''),
+            'meghala_name'          => (string) ($profile->unit->name ?? ''),
+            'zone_id'               => (string) ($profile->zone_id ?? ''),
+            'zone_name'             => (string) ($profile->zone->name ?? ''),
+            'approval_status'       => 'approved',
+            'rejection_reason'      => (string) ($profile->rejection_reason ?? ''),
+            'is_active'             => $user->is_active ? '1' : '0',
+            'inactive_message'      => (string) ($profile->inactive_message ?? ''),
+            'payment_status'        => $regStatus,
+            'registration_fee_paid' => $regPaid,
         ]);
     }
 
@@ -394,8 +412,8 @@ private function issueToken(User $user): string
 private function loginSuccess(array $data)
 {
     return response()->json([
-        'status'      => 1,
-        'status_code' => 200,
+        'status'      => '1',
+        'status_code' => '200',
         'message'     => 'Login successful',
         'data'        => $data,
     ], 200);

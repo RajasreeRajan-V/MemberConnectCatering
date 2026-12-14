@@ -9,5 +9,6 @@ class RegistrationFee extends Model
     protected $fillable = [
         'name',
         'amount',
+        'partner_amount',
     ];
 }

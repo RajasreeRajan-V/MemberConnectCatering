@@ -34,7 +34,7 @@
             $role    = $creator->role ?? null;
 
             if ($role === 'unit_admin') {
-                $label = 'Taluk Admin';
+                $label = 'Meghala Admin';
                 $color = 'var(--accent)';
                 $scope = $unitAdmins[$scheme->created_by]->unit->name ?? null;
             } elseif ($role === 'district_admin') {

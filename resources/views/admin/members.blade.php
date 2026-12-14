@@ -63,10 +63,10 @@
             <th>#</th>
             <th>Member</th>
             <th>Phone</th>
-            <th>Taluk</th>
+            <th>Meghala</th>
+            <th>Zone</th>
             <th>District</th>
             <th>Membership ID</th>
-            <th>FUMMA</th>
             <th>Status</th>
             <th>Registered</th>
             <th>Actions</th>
@@ -96,15 +96,9 @@
               </td>
               <td style="color:var(--text-dim)">{{ $member->user->phone }}</td>
               <td><span class="utag">{{ $member->unit->name }}</span></td>
+              <td style="color:var(--text-dim)">{{ $member->zone?->name ?? '—' }}</td>
               <td style="color:var(--text-dim)">{{ $member->district->name }}</td>
               <td style="color:var(--text-dim)">{{ $member->membership_id ?? '—' }}</td>
-<td>
-  @if($member->is_fumma_member)
-    <span class="badge bap">FUMMA</span>
-  @else
-    <span style="color:var(--text-dim);font-size:11px;">—</span>
-  @endif
-</td>
               <td>
                 <span class="badge
                   @if($member->status == 'PENDING')  bpe
@@ -273,24 +267,7 @@
         </div>
                 <div class="fgrid">
           @if($fixedState)
-            {{-- Kerala is fixed: hidden state, districts already loaded --}}
             <input type="hidden" name="state_id" id="memberStateId" value="{{ $fixedState->id }}">
-            <div class="fg">
-              <label>District</label>
-              <select id="memberDistrict" name="district_id"
-                      onchange="loadMemberUnits(this.value)" required>
-                <option value="">Select District</option>
-                @foreach($districts as $d)
-                  <option value="{{ $d->id }}">{{ $d->name }}</option>
-                @endforeach
-              </select>
-            </div>
-            <div class="fg">
-              <label>Taluk</label>
-              <select id="memberUnit" name="unit_id" required>
-                <option value="">Select District First</option>
-              </select>
-            </div>
           @else
             <div class="fg">
               <label>State</label>
@@ -301,21 +278,43 @@
                 @endforeach
               </select>
             </div>
-            <div class="fg">
-              <label>District</label>
-              <select id="memberDistrict" name="district_id"
-                      onchange="loadMemberUnits(this.value)" required>
-                <option value="">Select State First</option>
-              </select>
-            </div>
-            <div class="fg">
-              <label>Taluk</label>
-              <select id="memberUnit" name="unit_id" required>
-                <option value="">Select District First</option>
-              </select>
-            </div>
             <input type="hidden" name="state_id" id="memberStateId">
           @endif
+
+          <div class="fg">
+            <label>District</label>
+            <select id="memberDistrict" name="district_id" onchange="onMemberDistrictChange()" required>
+              <option value="">Select District</option>
+              @foreach($districts as $d)
+                <option value="{{ $d->id }}" @selected(old('district_id') == $d->id)>{{ $d->name }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="fg">
+            <label>Meghala</label>
+            <select id="memberUnit" name="unit_id" onchange="onMemberMeghalaChange()" required>
+              <option value="">Select Meghala</option>
+              @foreach($meghalas as $m)
+                <option value="{{ $m->id }}" data-district-id="{{ $m->district_id }}" @selected(old('unit_id') == $m->id)>
+                  {{ $m->name }} ({{ $m->district?->name }})
+                </option>
+              @endforeach
+            </select>
+          </div>
+          <div class="fg">
+            <label>Zone</label>
+            <select id="memberZone" name="zone_id" onchange="onMemberZoneChange()">
+              <option value="">Select Zone</option>
+              @foreach($zones as $z)
+                <option value="{{ $z->id }}"
+                        data-unit-id="{{ $z->unit_id }}"
+                        data-district-id="{{ $z->unit?->district_id }}"
+                        @selected(old('zone_id') == $z->id)>
+                  {{ $z->name }} ({{ $z->unit?->name }})
+                </option>
+              @endforeach
+            </select>
+          </div>
         </div>
 
         <div style="margin:0 18px 14px;padding:10px 12px;
@@ -533,14 +532,14 @@ function resetAddMemberModal() {
 
   const districtSel = document.getElementById('memberDistrict');
   const unitSel     = document.getElementById('memberUnit');
+  const zoneSel     = document.getElementById('memberZone');
 
-  if (unitSel) unitSel.innerHTML = '<option value="">Select District First</option>';
+  if (districtSel) districtSel.value = '';
+  if (unitSel)     unitSel.value = '';
+  if (zoneSel)     zoneSel.value = '';
+  if (typeof filterLocationOptions === 'function') filterLocationOptions('', '');
 
-  if (KERALA_FIXED) {
-    // Keep the Kerala district list and the hidden Kerala state_id
-    if (districtSel) districtSel.value = '';
-  } else {
-    if (districtSel) districtSel.innerHTML = '<option value="">Select State First</option>';
+  if (!KERALA_FIXED) {
     const stateHidden = document.getElementById('memberStateId');
     if (stateHidden) stateHidden.value = '';
   }
@@ -642,40 +641,76 @@ function loadMemberDistricts(stateId) {
   });
 }
 
-function loadMemberUnits(districtId) {
-  const sel = document.getElementById('memberUnit');
+function filterLocationOptions(districtId, unitId) {
+  const unitSel = document.getElementById('memberUnit');
+  const zoneSel = document.getElementById('memberZone');
 
-  if (!districtId) {
-    sel.innerHTML = '<option value="">Select District First</option>';
-    return;
+  Array.from(unitSel.options).forEach(opt => {
+    if (!opt.value) return;
+    const match = !districtId || opt.getAttribute('data-district-id') === String(districtId);
+    opt.style.display = match ? '' : 'none';
+    opt.disabled = !match;
+  });
+  if (unitSel.selectedOptions[0] && unitSel.selectedOptions[0].disabled) {
+    unitSel.value = '';
+    unitId = '';
   }
 
-  sel.innerHTML = '<option value="">Loading...</option>';
-
-  fetch(`{{ url('/api/units') }}`, {
-    method: 'POST',
-    headers: {
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': '{{ csrf_token() }}'
-    },
-    body: JSON.stringify({ district_id: districtId })
-  })
-  .then(r => r.json())
-  .then(data => {
-    sel.innerHTML = '<option value="">Select Taluk</option>';
-    if (data.data && data.data.length > 0) {
-      data.data.forEach(u => {
-        sel.innerHTML += `<option value="${u.id}">${esc(u.name)}</option>`;
-      });
-    } else {
-      sel.innerHTML = '<option value="">No taluks found</option>';
-    }
-  })
-  .catch(err => {
-    sel.innerHTML = '<option value="">Error loading taluks</option>';
-    console.error('Unit load failed:', err);
+  Array.from(zoneSel.options).forEach(opt => {
+    if (!opt.value) return;
+    const dMatch = !districtId || opt.getAttribute('data-district-id') === String(districtId);
+    const uMatch = !unitId || opt.getAttribute('data-unit-id') === String(unitId);
+    const match = dMatch && uMatch;
+    opt.style.display = match ? '' : 'none';
+    opt.disabled = !match;
   });
+  if (zoneSel.selectedOptions[0] && zoneSel.selectedOptions[0].disabled) {
+    zoneSel.value = '';
+  }
+}
+
+function onMemberDistrictChange() {
+  const districtId = document.getElementById('memberDistrict').value;
+  document.getElementById('memberUnit').value = '';
+  document.getElementById('memberZone').value = '';
+  filterLocationOptions(districtId, '');
+}
+
+function onMemberMeghalaChange() {
+  const unitSel = document.getElementById('memberUnit');
+  const selectedOpt = unitSel.selectedOptions[0];
+  const unitId = unitSel.value;
+  const districtSel = document.getElementById('memberDistrict');
+
+  if (unitId && selectedOpt) {
+    districtSel.value = selectedOpt.getAttribute('data-district-id') || '';
+  }
+  document.getElementById('memberZone').value = '';
+  filterLocationOptions(districtSel.value, unitId);
+}
+
+function onMemberZoneChange() {
+  const zoneSel = document.getElementById('memberZone');
+  const selectedOpt = zoneSel.selectedOptions[0];
+  const zoneId = zoneSel.value;
+  const districtSel = document.getElementById('memberDistrict');
+  const unitSel = document.getElementById('memberUnit');
+
+  if (zoneId && selectedOpt) {
+    const dId = selectedOpt.getAttribute('data-district-id') || '';
+    const uId = selectedOpt.getAttribute('data-unit-id') || '';
+    districtSel.value = dId;
+    filterLocationOptions(dId, '');
+    unitSel.value = uId;
+    filterLocationOptions(dId, uId);
+    zoneSel.value = zoneId;
+  } else {
+    filterLocationOptions(districtSel.value, unitSel.value);
+  }
+}
+
+function loadMemberUnits(districtId) {
+  filterLocationOptions(districtId, document.getElementById('memberUnit').value);
 }
 
 // ── VIEW MEMBER (address spans the full row) ──
@@ -687,6 +722,7 @@ function viewMember(id) {
     .then(r => r.json())
     .then(d => {
       document.getElementById('memberContent').innerHTML = `
+        ${d.photo ? `<div style="margin-bottom:14px;text-align:center;"><img src="${esc(d.photo)}" alt="Member Photo" style="width:96px;height:96px;border-radius:12px;object-fit:cover;border:1px solid var(--border);"></div>` : ''}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
           ${field('Name', d.name)}
           ${field('Email', d.email)}

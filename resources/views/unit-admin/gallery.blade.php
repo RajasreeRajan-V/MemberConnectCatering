@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Gallery')
 @section('page_title', 'Gallery')
 
@@ -24,7 +24,7 @@
             {{ $image->is_active ? 'VISIBLE' : 'HIDDEN' }}
           </span>
           <div class="abr">
-            <form action="{{ route('unit-admin.gallery.toggle') }}" method="POST" style="display:inline;">
+            <form action="{{ route(($rp ?? 'unit-admin.') . 'gallery.toggle') }}" method="POST" style="display:inline;">
               @csrf
               @method('PUT')
               <input type="hidden" name="id" value="{{ $image->id }}">
@@ -32,7 +32,7 @@
                 <i class="fas fa-{{ $image->is_active ? 'eye-slash' : 'eye' }}"></i>
               </button>
             </form>
-            <form action="{{ route('unit-admin.gallery.delete') }}" method="POST" style="display:inline;"
+            <form action="{{ route(($rp ?? 'unit-admin.') . 'gallery.delete') }}" method="POST" style="display:inline;"
               onsubmit="return confirm('Delete this image?')">
               @csrf
               @method('DELETE')
@@ -63,7 +63,7 @@
       <div class="mt2">Upload Images</div>
       <div class="mc3" onclick="cm('uploadGalleryModal')"><i class="fas fa-times"></i></div>
     </div>
-    <form action="{{ route('unit-admin.gallery.store') }}" method="POST" enctype="multipart/form-data">
+    <form action="{{ route(($rp ?? 'unit-admin.') . 'gallery.store') }}" method="POST" enctype="multipart/form-data">
       @csrf
       <div class="fgrid c1">
         <div class="fg">

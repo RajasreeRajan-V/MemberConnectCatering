@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Events')
 @section('page_title', 'Events')
 
@@ -85,7 +85,7 @@
               <option value="CANCELLED" {{ $event->status == 'CANCELLED' ? 'selected' : '' }}>CANCELLED</option>
             </select>
             <form id="statusForm{{ $event->id }}" method="POST"
-                  action="{{ route('unit-admin.events.status') }}" style="display:none">
+                  action="{{ route(($rp ?? 'unit-admin.') . 'events.status') }}" style="display:none">
               @csrf
               <input type="hidden" name="id"     value="{{ $event->id }}">
               <input type="hidden" name="status" id="statusVal{{ $event->id }}">
@@ -95,14 +95,14 @@
           {{-- ACTIONS --}}
           <td>
             <div class="abr">
-              <a href="{{ route('unit-admin.events.registrations', $event->id) }}"
+              <a href="{{ route(($rp ?? 'unit-admin.') . 'events.registrations', $event->id) }}"
                  class="ab vw" title="Registrations">
                 <i class="fas fa-users"></i>
               </a>
               <div class="ab ed" onclick="editEvent({{ $event->id }})" title="Edit">
                 <i class="fas fa-edit"></i>
               </div>
-              <form method="POST" action="{{ route('unit-admin.events.delete') }}"
+              <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'events.delete') }}"
                     style="display:inline"
                     onsubmit="return confirm('Delete {{ addslashes($event->title) }}?')">
                 @csrf @method('DELETE')
@@ -138,7 +138,7 @@
       <span class="mt2">Create New Event</span>
       <div class="mc3" onclick="resetAddEventModal(); cm('addEventM')"><i class="fas fa-times"></i></div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.events.store') }}" enctype="multipart/form-data" id="addEventForm">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'events.store') }}" enctype="multipart/form-data" id="addEventForm">
       @csrf
 
       @if ($errors->any())
@@ -232,7 +232,7 @@
       <span class="mt2">Edit Event</span>
       <div class="mc3" onclick="resetEditEventModal(); cm('editEventM')"><i class="fas fa-times"></i></div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.events.update') }}" enctype="multipart/form-data" id="editEventForm">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'events.update') }}" enctype="multipart/form-data" id="editEventForm">
       @csrf
       <input type="hidden" name="id" id="editEventId">
 
@@ -332,7 +332,7 @@ document.getElementById('editEventDate')
 
 function editEvent(id) {
     resetEditEventModal(); // clear stale data before the fetch resolves
-    fetch(`{{ url('/unit-admin/events') }}/${id}/detail`)
+    fetch(`{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/events') }}/${id}/detail`)
         .then(r => {
             if (!r.ok) throw new Error('HTTP ' + r.status);
             return r.json();

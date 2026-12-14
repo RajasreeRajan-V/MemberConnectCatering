@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Committees')
 @section('page_title', 'Committees')
 
@@ -32,7 +32,7 @@
               @if($committee->end_date) – {{ $committee->end_date->format('d M Y') }} @else — Ongoing @endif
             </td>
             <td>
-              <a href="{{ route('unit-admin.committees.members', $committee->id) }}" class="ca">
+              <a href="{{ route(($rp ?? 'unit-admin.') . 'committees.members', $committee->id) }}" class="ca">
                 {{ $committee->members_count }} member(s) · Manage
               </a>
             </td>
@@ -48,7 +48,7 @@
                   <i class="fas fa-pen"></i>
                 </button>
 
-                <form action="{{ route('unit-admin.committees.toggle') }}" method="POST" style="display:inline;">
+                <form action="{{ route(($rp ?? 'unit-admin.') . 'committees.toggle') }}" method="POST" style="display:inline;">
                   @csrf
                   <input type="hidden" name="id" value="{{ $committee->id }}">
                   <button type="submit" class="ab" title="{{ $committee->is_active ? 'Deactivate' : 'Activate' }}">
@@ -56,7 +56,7 @@
                   </button>
                 </form>
 
-                <form action="{{ route('unit-admin.committees.delete') }}" method="POST" style="display:inline;"
+                <form action="{{ route(($rp ?? 'unit-admin.') . 'committees.delete') }}" method="POST" style="display:inline;"
                   onsubmit="return confirm('Delete this committee?')">
                   @csrf
                   <input type="hidden" name="id" value="{{ $committee->id }}">
@@ -82,7 +82,7 @@
       <div class="mt2">New Committee</div>
       <div class="mc3" onclick="resetCreateCommitteeModal(); cm('createCommitteeModal')"><i class="fas fa-times"></i></div>
     </div>
-    <form action="{{ route('unit-admin.committees.store') }}" method="POST" id="createCommitteeForm">
+    <form action="{{ route(($rp ?? 'unit-admin.') . 'committees.store') }}" method="POST" id="createCommitteeForm">
       @csrf
       <div class="fgrid">
         <div class="fg s2">
@@ -117,7 +117,7 @@
       <div class="mt2">Edit Committee</div>
       <div class="mc3" onclick="resetEditCommitteeModal(); cm('editCommitteeModal')"><i class="fas fa-times"></i></div>
     </div>
-    <form action="{{ route('unit-admin.committees.update') }}" method="POST" id="editCommitteeForm">
+    <form action="{{ route(($rp ?? 'unit-admin.') . 'committees.update') }}" method="POST" id="editCommitteeForm">
       @csrf
       <input type="hidden" name="id" id="edit_committee_id">
       <div class="fgrid">
@@ -166,7 +166,7 @@ function resetEditCommitteeModal() {
 
 function editCommittee(id) {
   resetEditCommitteeModal(); // clear stale data before the fetch resolves
-  fetch(`{{ url('/unit-admin/committees') }}/${id}/detail`)
+  fetch(`{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/committees') }}/${id}/detail`)
     .then(res => res.json())
     .then(data => {
       document.getElementById('edit_committee_id').value = id;

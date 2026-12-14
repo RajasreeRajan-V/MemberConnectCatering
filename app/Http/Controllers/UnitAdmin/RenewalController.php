@@ -6,26 +6,25 @@ use App\Http\Controllers\Controller;
 use App\Models\Renewal;
 use App\Models\MemberProfile;
 use App\Models\UnitAdmin;
+use App\Traits\UnitOrZoneScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class RenewalController extends Controller
 {
-    private function myUnitId(): int
-    {
-        return UnitAdmin::where('user_id', Auth::id())->value('unit_id');
-    }
+    use UnitOrZoneScope;
 
     // ─────────────────────────────────
-    // LIST ALL RENEWAL RECORDS (this unit only)
+    // LIST ALL RENEWAL RECORDS (this unit/zone only)
     // ─────────────────────────────────
     public function index(Request $request)
     {
         $unitId = $this->myUnitId();
+        $zoneId = $this->myZoneId();
 
         $query = Renewal::with('memberProfile.user')
-            ->whereHas('memberProfile', fn($q) => $q->where('unit_id', $unitId));
+            ->whereHas('memberProfile', fn($q) => $q->where('unit_id', $unitId)->when($zoneId, fn($z) => $z->where('zone_id', $zoneId)));
 
         if ($request->filled('member_id')) {
             $query->where('member_profile_id', $request->member_id);
@@ -38,8 +37,7 @@ class RenewalController extends Controller
 
         return view('unit-admin.renewals-manage', [
             'renewals' => $renewals,
-            'members'  => MemberProfile::with('user')
-                ->where('unit_id', $unitId)
+            'members'  => $this->scopedMembersQuery()->with('user')
                 ->where('status', 'APPROVED')
                 ->get(),
         ]);
@@ -51,17 +49,19 @@ class RenewalController extends Controller
     public function store(Request $request)
     {
         $unitId = $this->myUnitId();
+        $zoneId = $this->myZoneId();
 
         $request->validate([
             'member_profile_ids'   => 'required|array|min:1',
             'member_profile_ids.*' => [
                 'exists:member_profiles,id',
-                function ($attribute, $value, $fail) use ($unitId) {
+                function ($attribute, $value, $fail) use ($unitId, $zoneId) {
                     $belongsToUnit = MemberProfile::where('id', $value)
                         ->where('unit_id', $unitId)
+                        ->when($zoneId, fn($z) => $z->where('zone_id', $zoneId))
                         ->exists();
                     if (!$belongsToUnit) {
-                        $fail('One or more selected members do not belong to your unit.');
+                        $fail('One or more selected members do not belong to your scope.');
                     }
                 },
             ],
@@ -104,18 +104,20 @@ class RenewalController extends Controller
     public function update(Request $request)
     {
         $unitId = $this->myUnitId();
+        $zoneId = $this->myZoneId();
 
         $request->validate([
             'id'                 => 'required|exists:renewals,id',
             'member_profile_id'  => [
                 'required',
                 'exists:member_profiles,id',
-                function ($attribute, $value, $fail) use ($unitId) {
+                function ($attribute, $value, $fail) use ($unitId, $zoneId) {
                     $belongsToUnit = MemberProfile::where('id', $value)
                         ->where('unit_id', $unitId)
+                        ->when($zoneId, fn($z) => $z->where('zone_id', $zoneId))
                         ->exists();
                     if (!$belongsToUnit) {
-                        $fail('Selected member does not belong to your unit.');
+                        $fail('Selected member does not belong to your scope.');
                     }
                 },
             ],
@@ -130,8 +132,8 @@ class RenewalController extends Controller
             'notes.max'         => 'Notes cannot exceed 500 characters.',
         ]);
 
-        // Only allow editing renewals that belong to a member in this unit
-        $renewal = Renewal::whereHas('memberProfile', fn($q) => $q->where('unit_id', $unitId))
+        // Only allow editing renewals that belong to a member in this unit/zone
+        $renewal = Renewal::whereHas('memberProfile', fn($q) => $q->where('unit_id', $unitId)->when($zoneId, fn($z) => $z->where('zone_id', $zoneId)))
             ->findOrFail($request->id);
 
         $renewal->update([
@@ -153,10 +155,11 @@ class RenewalController extends Controller
     public function destroy(Request $request)
     {
         $unitId = $this->myUnitId();
+        $zoneId = $this->myZoneId();
 
         $request->validate(['id' => 'required|exists:renewals,id']);
 
-        $renewal = Renewal::whereHas('memberProfile', fn($q) => $q->where('unit_id', $unitId))
+        $renewal = Renewal::whereHas('memberProfile', fn($q) => $q->where('unit_id', $unitId)->when($zoneId, fn($z) => $z->where('zone_id', $zoneId)))
             ->findOrFail($request->id);
 
         $renewal->delete();
@@ -170,8 +173,9 @@ class RenewalController extends Controller
     public function detail($id)
     {
         $unitId = $this->myUnitId();
+        $zoneId = $this->myZoneId();
 
-        $renewal = Renewal::whereHas('memberProfile', fn($q) => $q->where('unit_id', $unitId))
+        $renewal = Renewal::whereHas('memberProfile', fn($q) => $q->where('unit_id', $unitId)->when($zoneId, fn($z) => $z->where('zone_id', $zoneId)))
             ->find($id);
 
         if (!$renewal) return response()->json(['error' => 'Not found'], 404);

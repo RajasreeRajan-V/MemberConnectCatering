@@ -2,19 +2,44 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\AdminZoneController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\ForgotPasswordController;
 use App\Http\Controllers\UnitAdmin\UnitAdminController;
 use App\Http\Controllers\UnitAdmin\LoginController as UnitAdminLoginController;
+use App\Http\Controllers\UnitAdmin\ZoneManagementController;
+use App\Http\Controllers\ZoneAdmin\LoginController as ZoneAdminLoginController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\UnitAdmin\UnitAdminReportController;
 use App\Http\Controllers\Admin\RenewalController;
 use App\Http\Controllers\UnitAdmin\RenewalController as UnitAdminRenewalController;
 use App\Http\Controllers\DistrictAdmin\DistrictAdminController;
+use App\Http\Controllers\DistrictAdmin\DistrictZoneController;
 use App\Http\Controllers\DistrictAdmin\LoginController as DistrictAdminLoginController;
 use App\Http\Controllers\DistrictAdmin\DistrictAdminContentController;
 use App\Http\Controllers\DistrictAdmin\DistrictRenewalController;
 use App\Http\Controllers\DistrictAdmin\DistrictAdminReportController;
+use App\Http\Controllers\Admin\AnnouncementManagementController;
+
+Route::get('/storage/{path}', function (string $path) {
+    $base = realpath(storage_path('app/public'));
+    $full = $base ? realpath($base . DIRECTORY_SEPARATOR . $path) : false;
+    if (!$full || !str_starts_with($full, $base) || !is_file($full)) {
+        abort(404);
+    }
+    return response()->file($full);
+})->where('path', '.*');
+
+Route::get('/media/{path}', function (string $path) {
+    foreach ([storage_path('app/public'), public_path('storage')] as $root) {
+        $base = realpath($root);
+        $full = $base ? realpath($base . DIRECTORY_SEPARATOR . $path) : false;
+        if ($full && str_starts_with($full, $base) && is_file($full)) {
+            return response()->file($full);
+        }
+    }
+    abort(404);
+})->where('path', '.*')->name('media.file');
 
 Route::get('/test-mail', function () {
     \Mail::raw('Test Mailtrap Working', function ($message) {
@@ -44,10 +69,17 @@ Route::get('/admin/login', [LoginController::class, 'showLogin'])->name('admin.l
 Route::post('/admin/login', [LoginController::class, 'login'])->name('admin.login.post');
 
 // ─────────────────────────────────
-// UNIT ADMIN LOGIN (public)
+// MEGHALA ADMIN LOGIN (public)
 // ─────────────────────────────────
-Route::get('/unit-admin/login', [UnitAdminLoginController::class, 'showLogin'])->name('unit-admin.login');
-Route::post('/unit-admin/login', [UnitAdminLoginController::class, 'login'])->name('unit-admin.login.post');
+Route::get('/meghala-login', [UnitAdminLoginController::class, 'showLogin'])->name('unit-admin.login');
+Route::post('/meghala-login', [UnitAdminLoginController::class, 'login'])->name('unit-admin.login.post');
+Route::redirect('/unit-admin/login', '/meghala-login');
+
+// ─────────────────────────────────
+// ZONE ADMIN LOGIN (public)
+// ─────────────────────────────────
+Route::get('/zone-admin/login', [ZoneAdminLoginController::class, 'showLogin'])->name('zone-admin.login');
+Route::post('/zone-admin/login', [ZoneAdminLoginController::class, 'login'])->name('zone-admin.login.post');
 
 
 Route::get('/district-admin/login', [DistrictAdminLoginController::class, 'showLogin'])->name('district-admin.login');
@@ -65,6 +97,11 @@ Route::get('/unit-admin/forgot-password', [ForgotPasswordController::class, 'sho
 Route::post('/unit-admin/forgot-password', [ForgotPasswordController::class, 'sendResetLink'])->name('unit-admin.password.forgot.post');
 Route::get('/unit-admin/reset-password', [ForgotPasswordController::class, 'showResetForm'])->name('unit-admin.password.reset.form');
 Route::post('/unit-admin/reset-password', [ForgotPasswordController::class, 'resetPassword'])->name('unit-admin.password.reset.post');
+
+Route::get('/zone-admin/forgot-password', [ForgotPasswordController::class, 'showForgotForm'])->name('zone-admin.password.forgot');
+Route::post('/zone-admin/forgot-password', [ForgotPasswordController::class, 'sendResetLink'])->name('zone-admin.password.forgot.post');
+Route::get('/zone-admin/reset-password', [ForgotPasswordController::class, 'showResetForm'])->name('zone-admin.password.reset.form');
+Route::post('/zone-admin/reset-password', [ForgotPasswordController::class, 'resetPassword'])->name('zone-admin.password.reset.post');
 
 Route::get('/district-admin/forgot-password', [ForgotPasswordController::class, 'showForgotForm'])->name('district-admin.password.forgot');
 Route::post('/district-admin/forgot-password', [ForgotPasswordController::class, 'sendResetLink'])->name('district-admin.password.forgot.post');
@@ -109,6 +146,17 @@ Route::prefix('admin')
         Route::put('/units', [AdminController::class, 'updateUnit'])->name('units.update');
         Route::delete('/units', [AdminController::class, 'deleteUnit'])->name('units.delete');
 
+        Route::get('/zones', [AdminZoneController::class, 'zones'])->name('zones');
+        Route::post('/zones', [AdminZoneController::class, 'storeZone'])->name('zones.store');
+        Route::put('/zones/{zone}', [AdminZoneController::class, 'updateZone'])->name('zones.update');
+        Route::post('/zones/{zone}/toggle', [AdminZoneController::class, 'toggleZoneStatus'])->name('zones.toggle');
+
+        Route::get('/zone-admins', [AdminZoneController::class, 'zoneAdmins'])->name('zone-admins');
+        Route::post('/zone-admins', [AdminZoneController::class, 'storeZoneAdmin'])->name('zone-admins.store');
+        Route::put('/zone-admins/{zoneAdmin}', [AdminZoneController::class, 'updateZoneAdmin'])->name('zone-admins.update');
+        Route::post('/zone-admins/{zoneAdmin}/toggle', [AdminZoneController::class, 'toggleZoneAdminStatus'])->name('zone-admins.toggle');
+        Route::post('/zone-admins/{zoneAdmin}/reset-password', [AdminZoneController::class, 'resetZoneAdminPassword'])->name('zone-admins.reset-password');
+
         Route::get('/unit-admins', [AdminController::class, 'unitAdmins'])->name('unit-admins');
         Route::post('/unit-admins', [AdminController::class, 'storeUnitAdmin'])->name('unit-admins.store');
         Route::post('/unit-admins/update', [AdminController::class, 'updateUnitAdmin'])->name('unit-admins.update');
@@ -137,6 +185,12 @@ Route::delete('/district-admins', [AdminController::class, 'deleteDistrictAdmin'
         Route::post('/news/update', [AdminController::class, 'updateNews'])->name('news.update');
         Route::post('/news/toggle-status', [AdminController::class, 'toggleNewsStatus'])->name('news.toggle-status');
         Route::delete('/news', [AdminController::class, 'deleteNews'])->name('news.delete');
+
+        Route::get('/announcements', [AnnouncementManagementController::class, 'index'])->name('announcements');
+        Route::post('/announcements', [AnnouncementManagementController::class, 'store'])->name('announcements.store');
+        Route::post('/announcements/update', [AnnouncementManagementController::class, 'update'])->name('announcements.update');
+        Route::post('/announcements/toggle-status', [AnnouncementManagementController::class, 'toggleStatus'])->name('announcements.toggle-status');
+        Route::delete('/announcements', [AnnouncementManagementController::class, 'destroy'])->name('announcements.delete');
 
         Route::get('/events', [AdminController::class, 'events'])->name('events');
         Route::post('/events', [AdminController::class, 'storeEvent'])->name('events.store');
@@ -240,6 +294,16 @@ Route::prefix('district-admin')
         Route::post('/units', [DistrictAdminController::class, 'storeUnit'])->name('units.store');
         Route::put('/units', [DistrictAdminController::class, 'updateUnit'])->name('units.update');
         Route::delete('/units', [DistrictAdminController::class, 'deleteUnit'])->name('units.delete');
+
+        Route::get('/zones', [DistrictZoneController::class, 'zones'])->name('zones');
+        Route::post('/zones', [DistrictZoneController::class, 'storeZone'])->name('zones.store');
+        Route::put('/zones/{zone}', [DistrictZoneController::class, 'updateZone'])->name('zones.update');
+        Route::post('/zones/{zone}/toggle', [DistrictZoneController::class, 'toggleZoneStatus'])->name('zones.toggle');
+
+        Route::get('/zone-admins', [DistrictZoneController::class, 'zoneAdmins'])->name('zone-admins');
+        Route::post('/zone-admins', [DistrictZoneController::class, 'storeZoneAdmin'])->name('zone-admins.store');
+        Route::post('/zone-admins/{zoneAdmin}/toggle', [DistrictZoneController::class, 'toggleZoneAdminStatus'])->name('zone-admins.toggle');
+        Route::post('/zone-admins/{zoneAdmin}/reset-password', [DistrictZoneController::class, 'resetZoneAdminPassword'])->name('zone-admins.reset-password');
  
         Route::get('/unit-admins', [DistrictAdminController::class, 'unitAdmins'])->name('unit-admins');
         Route::post('/unit-admins', [DistrictAdminController::class, 'storeUnitAdmin'])->name('unit-admins.store');
@@ -264,6 +328,13 @@ Route::prefix('district-admin')
         Route::post('/news/update', [DistrictAdminContentController::class, 'updateNews'])->name('news.update');
         Route::post('/news/toggle-status', [DistrictAdminContentController::class, 'toggleNewsStatus'])->name('news.toggle-status');
         Route::delete('/news', [DistrictAdminContentController::class, 'deleteNews'])->name('news.delete');
+
+        // ── ANNOUNCEMENTS ──
+        Route::get('/announcements', [AnnouncementManagementController::class, 'index'])->name('announcements');
+        Route::post('/announcements', [AnnouncementManagementController::class, 'store'])->name('announcements.store');
+        Route::post('/announcements/update', [AnnouncementManagementController::class, 'update'])->name('announcements.update');
+        Route::post('/announcements/toggle-status', [AnnouncementManagementController::class, 'toggleStatus'])->name('announcements.toggle-status');
+        Route::delete('/announcements', [AnnouncementManagementController::class, 'destroy'])->name('announcements.delete');
 
         // ── EVENTS ──
         Route::get('/events', [DistrictAdminContentController::class, 'events'])->name('events');
@@ -350,7 +421,7 @@ Route::prefix('district-admin')
 // ─────────────────────────────────
 // PROTECTED UNIT ADMIN ROUTES
 // ─────────────────────────────────
-Route::prefix('unit-admin')
+Route::prefix('meghala-admin')
     ->name('unit-admin.')
     ->middleware(['unit_admin'])
     ->group(function () {
@@ -375,6 +446,13 @@ Route::prefix('unit-admin')
         Route::post('/news/update', [UnitAdminController::class, 'updateNews'])->name('news.update');
         Route::post('/news/toggle-status', [UnitAdminController::class, 'toggleNewsStatus'])->name('news.toggle-status');
         Route::delete('/news', [UnitAdminController::class, 'deleteNews'])->name('news.delete');
+
+        // ── ANNOUNCEMENTS ──
+        Route::get('/announcements', [AnnouncementManagementController::class, 'index'])->name('announcements');
+        Route::post('/announcements', [AnnouncementManagementController::class, 'store'])->name('announcements.store');
+        Route::post('/announcements/update', [AnnouncementManagementController::class, 'update'])->name('announcements.update');
+        Route::post('/announcements/toggle-status', [AnnouncementManagementController::class, 'toggleStatus'])->name('announcements.toggle-status');
+        Route::delete('/announcements', [AnnouncementManagementController::class, 'destroy'])->name('announcements.delete');
 
         // ── EVENTS (unit admin can create/manage) ──
         Route::get('/events', [UnitAdminController::class, 'events'])->name('events');
@@ -470,6 +548,126 @@ Route::delete('/expenses/delete',[UnitAdminController::class, 'deleteExpense'])-
 Route::get('/expenses/{id}/detail', [UnitAdminController::class, 'expenseDetail'])->name('expenses.detail');
 
 Route::delete('/members/delete', [UnitAdminController::class, 'deleteMember'])->name('members.delete');
+
+        // ── ZONE MANAGEMENT (Meghala Admin creates & manages Zones & Zone Admins) ──
+        Route::get('/zones', [ZoneManagementController::class, 'index'])->name('zones');
+        Route::post('/zones', [ZoneManagementController::class, 'storeZone'])->name('zones.store');
+        Route::put('/zones/{zone}', [ZoneManagementController::class, 'updateZone'])->name('zones.update');
+        Route::post('/zones/{zone}/toggle', [ZoneManagementController::class, 'toggleZoneStatus'])->name('zones.toggle');
+        Route::post('/zone-admins', [ZoneManagementController::class, 'storeZoneAdmin'])->name('zone-admins.store');
+        Route::put('/zone-admins/{zoneAdmin}', [ZoneManagementController::class, 'updateZoneAdmin'])->name('zone-admins.update');
+        Route::post('/zone-admins/{zoneAdmin}/toggle', [ZoneManagementController::class, 'toggleZoneAdminStatus'])->name('zone-admins.toggle');
+        Route::post('/zone-admins/{zoneAdmin}/reset-password', [ZoneManagementController::class, 'resetZoneAdminPassword'])->name('zone-admins.reset-password');
+        Route::get('/balance-sheet', [UnitAdminReportController::class, 'balanceSheet'])->name('balance-sheet');
         
         
+    });
+
+Route::get('/unit-admin/{any?}', function (?string $any = null) {
+    return redirect('/meghala-admin' . ($any ? '/' . $any : ''));
+})->where('any', '.*');
+
+// ─────────────────────────────────
+// PROTECTED ZONE ADMIN ROUTES
+// ─────────────────────────────────
+Route::prefix('zone-admin')
+    ->name('zone-admin.')
+    ->middleware(['zone_admin'])
+    ->group(function () {
+        Route::get('/dashboard', [UnitAdminController::class, 'dashboard'])->name('dashboard');
+
+        Route::get('/members', [UnitAdminController::class, 'members'])->name('members');
+        Route::post('/members', [UnitAdminController::class, 'storeMember'])->name('members.store');
+        Route::get('/members/{id}/detail', [UnitAdminController::class, 'memberDetail'])->name('members.detail');
+        Route::post('/members/approve', [UnitAdminController::class, 'approveMember'])->name('members.approve');
+        Route::post('/members/reject', [UnitAdminController::class, 'rejectMember'])->name('members.reject');
+        Route::post('/members/import-csv', [UnitAdminController::class, 'importMembersCsv'])->name('members.import-csv');
+        Route::get('/members/csv-template', [UnitAdminController::class, 'downloadCsvTemplate'])->name('members.csv-template');
+        Route::delete('/members/delete', [UnitAdminController::class, 'deleteMember'])->name('members.delete');
+
+        Route::get('/bulk-import', [UnitAdminController::class, 'bulkImport'])->name('bulk-import');
+        Route::get('/bulk-import/template', [UnitAdminController::class, 'downloadTemplate'])->name('bulk-import.template');
+        Route::post('/bulk-import', [UnitAdminController::class, 'processBulkImport'])->name('bulk-import.process');
+
+        Route::get('/news', [UnitAdminController::class, 'news'])->name('news');
+        Route::post('/news', [UnitAdminController::class, 'storeNews'])->name('news.store');
+        Route::post('/news/update', [UnitAdminController::class, 'updateNews'])->name('news.update');
+        Route::post('/news/toggle-status', [UnitAdminController::class, 'toggleNewsStatus'])->name('news.toggle-status');
+        Route::delete('/news', [UnitAdminController::class, 'deleteNews'])->name('news.delete');
+
+        // ── ANNOUNCEMENTS ──
+        Route::get('/announcements', [AnnouncementManagementController::class, 'index'])->name('announcements');
+        Route::post('/announcements', [AnnouncementManagementController::class, 'store'])->name('announcements.store');
+        Route::post('/announcements/update', [AnnouncementManagementController::class, 'update'])->name('announcements.update');
+        Route::post('/announcements/toggle-status', [AnnouncementManagementController::class, 'toggleStatus'])->name('announcements.toggle-status');
+        Route::delete('/announcements', [AnnouncementManagementController::class, 'destroy'])->name('announcements.delete');
+
+        Route::get('/events', [UnitAdminController::class, 'events'])->name('events');
+        Route::post('/events', [UnitAdminController::class, 'storeEvent'])->name('events.store');
+        Route::post('/events/update', [UnitAdminController::class, 'updateEvent'])->name('events.update');
+        Route::post('/events/status', [UnitAdminController::class, 'updateEventStatus'])->name('events.status');
+        Route::delete('/events', [UnitAdminController::class, 'deleteEvent'])->name('events.delete');
+        Route::get('/events/{id}/detail', [UnitAdminController::class, 'eventDetail'])->name('events.detail');
+        Route::get('/events/{id}/registrations', [UnitAdminController::class, 'eventRegistrations'])->name('events.registrations');
+
+        Route::get('/fundraising', [UnitAdminController::class, 'fundraising'])->name('fundraising');
+        Route::post('/fundraising/store', [UnitAdminController::class, 'storeFundraisingCampaign'])->name('fundraising.store');
+        Route::post('/fundraising/update', [UnitAdminController::class, 'updateFundraisingCampaign'])->name('fundraising.update');
+        Route::post('/fundraising/status', [UnitAdminController::class, 'updateFundraisingStatus'])->name('fundraising.status');
+        Route::delete('/fundraising/delete', [UnitAdminController::class, 'deleteFundraisingCampaign'])->name('fundraising.delete');
+        Route::get('/fundraising/{id}/detail', [UnitAdminController::class, 'fundraisingCampaignDetail'])->name('fundraising.detail');
+
+        Route::get('/committees', [UnitAdminController::class, 'committees'])->name('committees');
+        Route::post('/committees/store', [UnitAdminController::class, 'storeCommittee'])->name('committees.store');
+        Route::post('/committees/update', [UnitAdminController::class, 'updateCommittee'])->name('committees.update');
+        Route::post('/committees/toggle-status', [UnitAdminController::class, 'toggleCommitteeStatus'])->name('committees.toggle');
+        Route::post('/committees/delete', [UnitAdminController::class, 'deleteCommittee'])->name('committees.delete');
+        Route::get('/committees/{id}/detail', [UnitAdminController::class, 'committeeDetail'])->name('committees.detail');
+        Route::get('/committees/{id}/members', [UnitAdminController::class, 'committeeMembers'])->name('committees.members');
+        Route::post('/committees/members/add', [UnitAdminController::class, 'addCommitteeMember'])->name('committees.members.add');
+        Route::post('/committees/members/update-role', [UnitAdminController::class, 'updateCommitteeMemberRole'])->name('committees.members.update-role');
+        Route::post('/committees/members/remove', [UnitAdminController::class, 'removeCommitteeMember'])->name('committees.members.remove');
+
+        Route::get('/gallery', [UnitAdminController::class, 'gallery'])->name('gallery');
+        Route::post('/gallery/store', [UnitAdminController::class, 'storeGalleryImages'])->name('gallery.store');
+        Route::put('/gallery/toggle', [UnitAdminController::class, 'toggleGalleryImageStatus'])->name('gallery.toggle');
+        Route::delete('/gallery', [UnitAdminController::class, 'deleteGalleryImage'])->name('gallery.delete');
+
+        Route::get('/other-fees', [UnitAdminController::class, 'otherFees'])->name('other-fees');
+        Route::post('/other-fees', [UnitAdminController::class, 'storeOtherFee'])->name('other-fees.store');
+        Route::put('/other-fees', [UnitAdminController::class, 'updateOtherFee'])->name('other-fees.update');
+        Route::put('/other-fees/toggle', [UnitAdminController::class, 'toggleOtherFeeStatus'])->name('other-fees.toggle');
+        Route::delete('/other-fees', [UnitAdminController::class, 'deleteOtherFee'])->name('other-fees.delete');
+        Route::get('/other-fees/{id}/detail', [UnitAdminController::class, 'otherFeeDetail'])->name('other-fees.detail');
+        Route::get('/other-fees/{id}/payers', [UnitAdminController::class, 'otherFeePayers'])->name('other-fees.payers');
+
+        Route::get('/schemes', [UnitAdminController::class, 'schemes'])->name('schemes');
+        Route::post('/schemes/store', [UnitAdminController::class, 'storeScheme'])->name('schemes.store');
+        Route::put('/schemes/update', [UnitAdminController::class, 'updateScheme'])->name('schemes.update');
+        Route::get('/schemes/{id}/detail', [UnitAdminController::class, 'schemeDetail'])->name('schemes.detail');
+        Route::put('/schemes/toggle', [UnitAdminController::class, 'toggleSchemeStatus'])->name('schemes.toggle');
+        Route::delete('/schemes/delete', [UnitAdminController::class, 'deleteScheme'])->name('schemes.delete');
+        Route::get('/schemes/{id}/payers', [UnitAdminController::class, 'schemePayers'])->name('schemes.payers');
+
+        Route::get('/expenses', [UnitAdminController::class, 'expenses'])->name('expenses');
+        Route::post('/expenses/store', [UnitAdminController::class, 'storeExpense'])->name('expenses.store');
+        Route::post('/expenses/update', [UnitAdminController::class, 'updateExpense'])->name('expenses.update');
+        Route::delete('/expenses/delete', [UnitAdminController::class, 'deleteExpense'])->name('expenses.delete');
+        Route::get('/expenses/{id}/detail', [UnitAdminController::class, 'expenseDetail'])->name('expenses.detail');
+
+        Route::get('/renewals-manage', [UnitAdminRenewalController::class, 'index'])->name('renewals-manage');
+        Route::post('/renewals-manage', [UnitAdminRenewalController::class, 'store'])->name('renewals-manage.store');
+        Route::post('/renewals-manage/update', [UnitAdminRenewalController::class, 'update'])->name('renewals-manage.update');
+        Route::delete('/renewals-manage', [UnitAdminRenewalController::class, 'destroy'])->name('renewals-manage.delete');
+        Route::get('/renewals-manage/{id}/detail', [UnitAdminRenewalController::class, 'detail'])->name('renewals-manage.detail');
+
+        Route::get('/payments', [UnitAdminController::class, 'payments'])->name('payments');
+        Route::get('/reports', [UnitAdminReportController::class, 'index'])->name('reports');
+        Route::get('/reports/preview', [UnitAdminReportController::class, 'preview'])->name('reports.preview');
+        Route::get('/reports/download', [UnitAdminReportController::class, 'download'])->name('reports.download');
+        Route::get('/balance-sheet', [UnitAdminReportController::class, 'balanceSheet'])->name('balance-sheet');
+
+        Route::get('/change-password', [UnitAdminController::class, 'showChangePassword'])->name('change-password');
+        Route::post('/change-password', [UnitAdminController::class, 'changePassword'])->name('change-password.post');
+        Route::get('/logout', [UnitAdminController::class, 'logout'])->name('logout');
     });

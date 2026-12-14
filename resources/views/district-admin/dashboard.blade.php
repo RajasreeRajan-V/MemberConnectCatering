@@ -39,7 +39,7 @@
       </div>
     </div>
     <div class="sv">{{ $totalUnits }}</div>
-    <div class="sl2">Total Taluks</div>
+    <div class="sl2">Total Meghalas</div>
   </a>
 
   <a href="{{ route('district-admin.unit-admins') }}" class="sc" style="--ca:var(--purple);text-decoration:none;">
@@ -105,7 +105,7 @@
   {{-- TOP UNITS ══ --}}
   <div class="card" style="margin:0">
     <div class="ch">
-      <div class="ct"><i class="fas fa-trophy"></i>Top Taluks</div>
+      <div class="ct"><i class="fas fa-trophy"></i>Top Meghalas</div>
       <a href="{{ route('district-admin.units') }}" class="ca">View all →</a>
     </div>
     <div style="padding:10px 14px;display:flex;flex-direction:column;gap:8px;">
@@ -118,7 +118,7 @@
         </div>
       @empty
         <div class="empty-state" style="padding:20px;">
-          <p style="font-size:11px;">No Taluks yet.</p>
+          <p style="font-size:11px;">No Meghalas yet.</p>
         </div>
       @endforelse
     </div>
@@ -133,7 +133,7 @@
     <div class="tw">
       <table>
         <thead>
-          <tr><th>Member</th><th>Taluk</th><th>Status</th><th>Registered</th></tr>
+          <tr><th>Member</th><th>Meghala</th><th>Status</th><th>Registered</th></tr>
         </thead>
         <tbody>
           @forelse($recentMembers as $m)

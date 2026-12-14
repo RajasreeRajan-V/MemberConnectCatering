@@ -234,12 +234,12 @@
 </div>
 @endunless
 
-{{-- REFERENCE: DISTRICT / TALUK --}}
+{{-- REFERENCE: DISTRICT / MEGHALA --}}
 <div class="card" style="margin-bottom:18px;">
   <div class="ch">
     <div class="ct">
       <i class="fas fa-building"></i>
-      Districts & Taluk Reference
+      Districts & Meghala Reference
     </div>
     @unless($fixedState)
     <select id="stateFilter"
@@ -265,7 +265,7 @@
         <tr>
           @unless($fixedState)<th>State</th>@endunless
           <th>District</th>
-          <th>Taluk</th>
+          <th>Meghala</th>
         </tr>
       </thead>
       <tbody id="districtTable">
@@ -346,7 +346,7 @@
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
           @foreach(array_values(array_filter(
-    ['name','email (optional)','phone','dob (YYYY-MM-DD)','shop_name', $fixedState ? null : 'state','district','taluk','address']
+    ['name','email (optional)','phone','dob (YYYY-MM-DD)','shop_name', $fixedState ? null : 'state','district','meghala','address']
 )) as $i => $col)
           <span style="background:rgba(79,142,247,0.1);
                        color:var(--accent-2);
@@ -371,11 +371,11 @@
       <div style="margin-top:10px;font-size:11px;color:var(--text-dim);">
         <i class="fas fa-info-circle" style="color:var(--accent)"></i>
                 @if($fixedState)
-          <b>District and taluk</b> must be typed exactly as listed above, and the taluk must belong to the district.
+          <b>District and meghala</b> must be typed exactly as listed above, and the meghala must belong to the district.
           The <b>state</b> column is filled automatically with <b>{{ $fixedState->name }}</b>, so whatever you type there is ignored.
         @else
-          <b>State, district and taluk</b> must be typed as names exactly as listed above.
-          The district must belong to the state, and the taluk to the district, otherwise the row is rejected.
+          <b>State, district and meghala</b> must be typed as names exactly as listed above.
+          The district must belong to the state, and the meghala to the district, otherwise the row is rejected.
         @endif
       </div>
 

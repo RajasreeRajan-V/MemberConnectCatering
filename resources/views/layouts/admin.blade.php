@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>Fumma Admin - @yield('title')</title>
+  <title>ServeNet Admin - @yield('title')</title>
   <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
@@ -91,8 +91,9 @@
     }
 
     .sl-sub {
-      font-size: 10px;
+      font-size: 13px;
       color: var(--text-dim);
+      margin-top: 2px;
     }
 
     .snav {
@@ -1018,9 +1019,9 @@
     <div class="sl">
       <div class="sl-row">
         <div class="sl-icon">🎓</div>
-        <span class="sl-text">Fumma</span>
+        <span class="sl-text">ServeNet</span>
       </div>
-      <div class="sl-sub">Education Consultancy Association</div>
+      <div class="sl-sub">Member Association</div>
     </div>
 
     <nav class="snav">
@@ -1043,18 +1044,26 @@
       </a>
       <a class="ni {{ request()->routeIs('admin.units*') ? 'active' : '' }}" href="{{ route('admin.units') }}"
         onclick="closeSidebar()">
-        <i class="fas fa-building"></i>Taluk
+        <i class="fas fa-building"></i>Meghala
+      </a>
+      <a class="ni {{ request()->routeIs('admin.zones*') ? 'active' : '' }}" href="{{ route('admin.zones') }}"
+        onclick="closeSidebar()">
+        <i class="fas fa-map-pin"></i>Zones
       </a>
 
       <div class="ns">Management</div>
-      <a class="ni {{ request()->routeIs('admin.unit-admins*') ? 'active' : '' }}"
-        href="{{ route('admin.unit-admins') }}" onclick="closeSidebar()">
-        <i class="fas fa-user-shield"></i>Taluk Admin
-      </a>
       <a class="ni {{ request()->routeIs('admin.district-admins*') ? 'active' : '' }}"
    href="{{ route('admin.district-admins') }}" onclick="closeSidebar()">
   <i class="fas fa-user-tie"></i>District Admins
 </a>
+      <a class="ni {{ request()->routeIs('admin.unit-admins*') ? 'active' : '' }}"
+        href="{{ route('admin.unit-admins') }}" onclick="closeSidebar()">
+        <i class="fas fa-user-shield"></i>Meghala Admin
+      </a>
+      <a class="ni {{ request()->routeIs('admin.zone-admins*') ? 'active' : '' }}"
+        href="{{ route('admin.zone-admins') }}" onclick="closeSidebar()">
+        <i class="fas fa-map-marker"></i>Zone Admins
+      </a>
       <a class="ni {{ request()->routeIs('admin.members*') ? 'active' : '' }}" href="{{ route('admin.members') }}"
         onclick="closeSidebar()">
         <i class="fas fa-users"></i>Members
@@ -1068,6 +1077,10 @@
       <a class="ni {{ request()->routeIs('admin.news*') ? 'active' : '' }}" href="{{ route('admin.news') }}"
         onclick="closeSidebar()">
         <i class="fas fa-newspaper"></i>News
+      </a>
+      <a class="ni {{ request()->routeIs('admin.announcements*') ? 'active' : '' }}" href="{{ route('admin.announcements') }}"
+        onclick="closeSidebar()">
+        <i class="fas fa-bullhorn"></i>Announcements
       </a>
       <a class="ni {{ request()->routeIs('admin.events*') ? 'active' : '' }}" href="{{ route('admin.events') }}"
         onclick="closeSidebar()">

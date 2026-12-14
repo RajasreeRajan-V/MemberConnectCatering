@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Fee Payers')
 @section('page_title', 'Other Fee — Payers')
 
@@ -10,7 +10,7 @@
         <i class="fas fa-receipt"></i>
         {{ $fee->title }} — ₹{{ number_format($fee->amount, 2) }}
       </div>
-      <a href="{{ route('unit-admin.other-fees') }}" class="btn bo bsm">
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'other-fees') }}" class="btn bo bsm">
         <i class="fas fa-arrow-left"></i>Back to Fees
       </a>
     </div>

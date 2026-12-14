@@ -114,7 +114,7 @@
         @if($logo)
             <img src="{{ $logo }}">
         @else
-            <div class="logo-text">FUMMA</div>
+            <div class="logo-text">ServeNet</div>
         @endif
     </div>
 
@@ -135,7 +135,7 @@
         </div>
 
         <div class="place">
-            Taluk: {{ $profile->unit->name ?? '' }} &nbsp;|&nbsp; District: {{ $profile->district->name ?? '' }}
+            Meghala: {{ $profile->unit->name ?? '' }} &nbsp;|&nbsp; District: {{ $profile->district->name ?? '' }}
         </div>
     </div>
 
@@ -170,7 +170,7 @@
 
     <div class="seal">
         <div class="seal-in">
-            <div class="seal-t1">FUMMA</div>
+            <div class="seal-t1">ServeNet</div>
             <div class="seal-yr">{{ $joined->format('Y') }}</div>
             <div class="seal-t2">MEMBER</div>
         </div>

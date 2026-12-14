@@ -1,16 +1,16 @@
 @extends('layouts.admin')
 @section('title', 'Unit Admins')
-@section('page_title', 'Taluk Admins')
+@section('page_title', 'Meghala Admins')
 
 @section('content')
 
 <div class="card">
   <div class="ch">
     <div class="ct">
-      <i class="fas fa-user-shield"></i>All Taluk Admins
+      <i class="fas fa-user-shield"></i>All Meghala Admins
     </div>
     <button class="btn bp bsm" onclick="om('addUAM')">
-      <i class="fas fa-plus"></i>Create Taluk Admin
+      <i class="fas fa-plus"></i>Create Meghala Admin
     </button>
   </div>
   <div class="tw">
@@ -21,7 +21,7 @@
           <th>Name</th>
           <th>Email</th>
           <th>Phone</th>
-          <th>Taluk</th>
+          <th>Meghala</th>
           <th>District</th>
           <th>Status</th>
           <th>Actions</th>
@@ -104,7 +104,7 @@
         <tr>
           <td colspan="8"
             style="text-align:center;color:var(--text-dim);padding:30px;">
-            No taluk admins yet
+            No meghala admins yet
           </td>
         </tr>
         @endforelse
@@ -114,11 +114,11 @@
 </div>
 
 
-{{-- ══ CREATE TALUK ADMIN MODAL ══ --}}
+{{-- ══ CREATE MEGHALA ADMIN MODAL ══ --}}
 <div id="addUAM" class="mo">
   <div class="md">
     <div class="mh">
-      <span class="mt2">Create Taluk Admin</span>
+      <span class="mt2">Create Meghala Admin</span>
       <div class="mc3" onclick="cm('addUAM')">
         <i class="fas fa-times"></i>
       </div>
@@ -170,9 +170,9 @@
                  required>
         </div>
         <div class="fg">
-          <label>Assign Taluk</label>
+          <label>Assign Meghala</label>
           <select name="unit_id" required>
-            <option value="">Select Taluk</option>
+            <option value="">Select Meghala</option>
             @foreach($units as $unit)
               <option value="{{ $unit->id }}"
                 @selected(old('form') === 'create' && old('unit_id') == $unit->id)>
@@ -189,8 +189,7 @@
                   color:var(--text-dim);">
         <i class="fas fa-info-circle"
            style="color:var(--accent)"></i>
-        Password will be auto-generated and shown
-        in success message. Share it immediately!
+        Initial password will be set to the Meghala Admin's 10-digit phone number.
       </div>
       <div class="ff">
         <button type="button" class="btn bo"
@@ -204,7 +203,7 @@
 </div>
 
 
-{{-- ══ EDIT TALUK ADMIN MODAL ══ --}}
+{{-- ══ EDIT MEGHALA ADMIN MODAL ══ --}}
 <div id="editUAM" class="mo">
   <div class="md">
     <div class="mh">
@@ -297,11 +296,11 @@
 </div>
 
 
-{{-- ══ DELETE TALUK ADMIN MODAL (password confirm) ══ --}}
+{{-- ══ DELETE MEGHALA ADMIN MODAL (password confirm) ══ --}}
 <div id="deleteUAM" class="mo">
   <div class="md">
     <div class="mh">
-      <span class="mt2">🗑️ Delete Taluk Admin</span>
+      <span class="mt2">🗑️ Delete Meghala Admin</span>
       <div class="mc3" onclick="resetDeleteUAModal(); cm('deleteUAM')">
         <i class="fas fa-times"></i>
       </div>
@@ -312,14 +311,14 @@
       <input type="hidden" name="id" id="deleteUAId">
       <div class="fgrid c1">
         <div class="fg">
-          <label>Taluk Admin</label>
+          <label>Meghala Admin</label>
           <input type="text" id="deleteUAName" disabled style="opacity:0.6">
         </div>
         <div style="padding:10px 12px;background:rgba(239,68,68,0.1);
                     border:1px solid rgba(239,68,68,0.3);border-radius:8px;
                     font-size:12px;color:#f87171;">
           <i class="fas fa-exclamation-triangle"></i>
-          This permanently deletes the taluk admin and their login account.
+          This permanently deletes the meghala admin and their login account.
           This cannot be undone.
         </div>
         <div class="fg">
@@ -332,7 +331,7 @@
         <button type="button" class="btn bo"
                 onclick="resetDeleteUAModal(); cm('deleteUAM')">Cancel</button>
         <button type="submit" class="btn bda">
-          <i class="fas fa-trash"></i>Delete Taluk Admin
+          <i class="fas fa-trash"></i>Delete Meghala Admin
         </button>
       </div>
     </form>

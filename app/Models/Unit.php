@@ -34,4 +34,12 @@ public function members()
 {
     return $this->hasMany(MemberProfile::class, 'unit_id');
 }
+public function zones()
+{
+    return $this->hasMany(Zone::class, 'unit_id');
+}
+public function zoneAdmins()
+{
+    return $this->hasMany(ZoneAdmin::class, 'unit_id');
+}
 }

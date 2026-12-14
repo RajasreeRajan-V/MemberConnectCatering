@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Bulk Import Members')
 @section('page_title', 'Bulk Import Members')
 
@@ -242,13 +242,13 @@
     <div class="ct">
       <i class="fas fa-upload"></i>Upload CSV File
     </div>
-    <a href="{{ route('unit-admin.bulk-import.template') }}"
+    <a href="{{ route(($rp ?? 'unit-admin.') . 'bulk-import.template') }}"
        class="btn bo bsm">
       <i class="fas fa-download"></i>Download Template
     </a>
   </div>
   <form method="POST"
-        action="{{ route('unit-admin.bulk-import.process') }}"
+        action="{{ route(($rp ?? 'unit-admin.') . 'bulk-import.process') }}"
         enctype="multipart/form-data">
     @csrf
     <div style="padding:24px;">

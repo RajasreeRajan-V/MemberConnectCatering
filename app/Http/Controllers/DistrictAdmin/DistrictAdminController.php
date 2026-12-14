@@ -112,7 +112,7 @@ class DistrictAdminController extends Controller
             'is_active'   => true,
         ]);
 
-        return back()->with('success', 'Taluk created successfully!');
+        return back()->with('success', 'Meghala created successfully!');
     }
 
     public function updateUnit(Request $request)
@@ -141,7 +141,7 @@ class DistrictAdminController extends Controller
         Unit::where('district_id', $districtId)->findOrFail($request->id)
             ->update(['name' => trim($request->name)]);
 
-        return back()->with('success', 'Taluk updated successfully!');
+        return back()->with('success', 'Meghala updated successfully!');
     }
 
     public function deleteUnit(Request $request)
@@ -150,15 +150,15 @@ class DistrictAdminController extends Controller
 
         $unit = Unit::where('district_id', $districtId)->find($request->id);
         if (!$unit) {
-            return back()->with('error', 'This taluk does not belong to your district.');
+            return back()->with('error', 'This meghala does not belong to your district.');
         }
 
         if ($unit->memberProfiles()->count() > 0) {
-            return back()->with('error', 'Cannot delete! This taluk still has members. Reassign or remove them first.');
+            return back()->with('error', 'Cannot delete! This meghala still has members. Reassign or remove them first.');
         }
 
         $unit->delete();
-        return back()->with('success', 'Taluk deleted successfully!');
+        return back()->with('success', 'Meghala deleted successfully!');
     }
 
     // ─────────────────────────────────
@@ -201,8 +201,7 @@ class DistrictAdminController extends Controller
             return back()->with('error', 'This unit already has an admin!');
         }
 
-        $firstName = explode(' ', $request->name)[0];
-        $password  = $firstName . '@' . rand(1000, 9999);
+        $password  = $request->phone;
 
         $user = User::create([
             'name'      => $request->name,
@@ -282,8 +281,7 @@ class DistrictAdminController extends Controller
 
         $newPassword = null;
         if ($emailChanged || $request->boolean('resend_email')) {
-            $firstName   = explode(' ', $request->name)[0];
-            $newPassword = $firstName . '@' . rand(1000, 9999);
+            $newPassword = $request->phone;
             $user->password = $newPassword;
         }
 
@@ -325,8 +323,7 @@ class DistrictAdminController extends Controller
         }
 
         $user        = User::find($unitAdmin->user_id);
-        $firstName   = explode(' ', $user->name)[0];
-        $newPassword = $firstName . '@' . rand(1000, 9999);
+        $newPassword = $user->phone;
         $user->password = $newPassword;
         $user->save();
 
@@ -384,9 +381,17 @@ class DistrictAdminController extends Controller
         if ($request->filled('status'))  $query->where('status', $request->status);
         if ($request->filled('unit_id')) $query->where('unit_id', $request->unit_id);
 
+        $units = Unit::where('district_id', $districtId)->orderBy('name')->get();
+        $zones = \App\Models\Zone::with('unit')
+            ->whereIn('unit_id', $units->pluck('id'))
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
         return view('district-admin.members', [
             'members' => $query->latest()->paginate(20),
-            'units'   => Unit::where('district_id', $districtId)->get(),
+            'units'   => $units,
+            'zones'   => $zones,
             'status'  => $request->status,
             'unit_id' => $request->unit_id,
         ]);
@@ -405,6 +410,7 @@ class DistrictAdminController extends Controller
             'organization' => 'required|string|max:150',
             'address'      => 'required|string|max:500',
             'unit_id'      => ['required', Rule::exists('units', 'id')->where(fn($q) => $q->where('district_id', $districtId))],
+            'zone_id'      => 'nullable|exists:zones,id',
             'photo'        => 'required|image|mimes:jpg,jpeg,png|max:2048',
         ], [
             'email.dns'        => 'This email domain does not appear to accept mail. Please check for typos.',
@@ -419,6 +425,15 @@ class DistrictAdminController extends Controller
             'photo.mimes'      => 'Photo must be a jpg, jpeg or png file.',
             'photo.max'        => 'Photo cannot exceed 2MB.',
         ]);
+
+        if ($request->filled('zone_id')) {
+            $zoneBelongs = \App\Models\Zone::where('id', $request->zone_id)
+                ->where('unit_id', $request->unit_id)
+                ->exists();
+            if (!$zoneBelongs) {
+                return back()->withErrors(['zone_id' => 'Selected Zone does not belong to the chosen Meghala.'])->withInput();
+            }
+        }
 
         $email = trim((string) $request->email) !== '' ? trim($request->email) : null;
 
@@ -447,6 +462,7 @@ class DistrictAdminController extends Controller
                 $profile = MemberProfile::create([
                     'user_id'         => $user->id,
                     'unit_id'         => $request->unit_id,
+                    'zone_id'         => $request->zone_id ?: null,
                     'district_id'     => $districtId,
                     'state_id'        => State::fixed()?->id ?? $district->state_id,
                     'status'          => 'PENDING',
@@ -626,14 +642,14 @@ class DistrictAdminController extends Controller
         'Content-Disposition' => 'attachment; filename="member_import_template.csv"',
     ];
 
-    $columns = ['name', 'email', 'phone', 'dob', 'organization', 'taluk', 'address'];
+    $columns = ['name', 'email', 'phone', 'dob', 'organization', 'meghala', 'address'];
 
-    $taluk = Unit::where('district_id', $this->myDistrictId())->value('name') ?? 'Vadakara';
+    $meghala = Unit::where('district_id', $this->myDistrictId())->value('name') ?? 'Vadakara';
 
     // Row 1 has an email, row 2 leaves the email blank (optional)
     $rows = [
-        ['Fathima Beevi', 'fathima@gmail.com', '9845001001', '1990-05-15', 'Fathima Stores', $taluk, 'Main Road, Kozhikode'],
-        ['Suresh Kumar',  '',                  '9845001002', '1985-08-20', 'Suresh Traders', $taluk, 'Market Street, Kozhikode'],
+        ['Fathima Beevi', 'fathima@gmail.com', '9845001001', '1990-05-15', 'Fathima Stores', $meghala, 'Main Road, Kozhikode'],
+        ['Suresh Kumar',  '',                  '9845001002', '1985-08-20', 'Suresh Traders', $meghala, 'Market Street, Kozhikode'],
     ];
 
     $callback = function () use ($columns, $rows) {
@@ -686,7 +702,7 @@ class DistrictAdminController extends Controller
                 'phone'        => trim($row[2] ?? ''),
                 'dob'          => trim($row[3] ?? ''),
                 'organization' => trim($row[4] ?? ''),
-                'taluk'        => trim($row[5] ?? ''),
+                'meghala'        => trim($row[5] ?? ''),
                 'address'      => trim($row[6] ?? ''),
             ];
 
@@ -755,18 +771,18 @@ class DistrictAdminController extends Controller
             if (empty($data['address']))             $errors[] = 'Address is required';
             if (strlen($data['address']) > 500)      $errors[] = 'Address cannot exceed 500 characters';
 
-            // ── Taluk (matched by NAME, only inside this admin's district) ──
+            // ── Meghala (matched by NAME, only inside this admin's district) ──
             $unitModel = null;
 
-            if (empty($data['taluk'])) {
-                $errors[] = 'Taluk is required';
+            if (empty($data['meghala'])) {
+                $errors[] = 'Meghala is required';
             } else {
                 $unitModel = Unit::where('district_id', $districtId)
-                    ->whereRaw('LOWER(TRIM(name)) = ?', [$norm($data['taluk'])])
+                    ->whereRaw('LOWER(TRIM(name)) = ?', [$norm($data['meghala'])])
                     ->first();
 
                 if (!$unitModel) {
-                    $errors[] = "Taluk '{$data['taluk']}' not found in your district";
+                    $errors[] = "Meghala '{$data['meghala']}' not found in your district";
                 }
             }
 

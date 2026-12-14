@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Change Password')
 @section('page_title', 'Change Password')
 
@@ -23,7 +23,7 @@
       </ul>
     </div>
 
-    <form method="POST" action="{{ route('unit-admin.change-password.post') }}">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'change-password.post') }}">
       @csrf
       <div class="fgrid c1">
 

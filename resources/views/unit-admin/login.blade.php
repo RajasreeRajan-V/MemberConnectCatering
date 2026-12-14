@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fumma Unit Admin Login</title>
+  <title>ServeNet Meghala Admin Login</title>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <style>
@@ -108,14 +108,14 @@
   <div class="box">
     <div class="logo">
       <div class="logo-icon">🎓</div>
-      <div class="logo-text">Fumma</div>
-      <div class="logo-sub">Education Consultancy Association</div>
+      <div class="logo-text">ServeNet</div>
+      <div class="logo-sub">Member Association</div>
     </div>
 
     
 
-    <div class="title">Unit Admin Login</div>
-    <div class="subtitle">Sign in to manage your unit</div>
+    <div class="title">Meghala Admin Login</div>
+    <div class="subtitle">Sign in to manage your Meghala</div>
 
     @if($errors->any())
       <div class="error">
@@ -128,7 +128,7 @@
       @csrf
       <div class="fg">
         <label>Email Address</label>
-        <input type="email" name="email" value="{{ old('email') }}" placeholder="unitadmin@eca.com" required>
+        <input type="email" name="email" value="{{ old('email') }}" placeholder="meghalaadmin@servenet.com" required>
       </div>
       <div class="fg">
   <label>Password</label>

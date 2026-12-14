@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Renewals')
 @section('page_title', 'Member Renewals')
 
@@ -14,7 +14,7 @@
 
   <div style="padding:12px 16px;border-bottom:1px solid var(--border);
               display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-    <form method="GET" action="{{ route('unit-admin.renewals-manage') }}" style="display:flex;gap:8px;">
+    <form method="GET" action="{{ route(($rp ?? 'unit-admin.') . 'renewals-manage') }}" style="display:flex;gap:8px;">
       <select name="member_id" style="padding:4px 10px;font-size:11px;
                  border-radius:20px;border:1px solid var(--border);
                  background:transparent;color:var(--text-dim);width:auto;">
@@ -29,7 +29,7 @@
              style="padding:4px 10px;font-size:11px;border-radius:20px;
                     border:1px solid var(--border);background:transparent;color:var(--text-dim);">
       <button type="submit" class="btn bp bsm"><i class="fas fa-filter"></i> Filter</button>
-      <a href="{{ route('unit-admin.renewals-manage') }}" class="btn bo bsm"><i class="fas fa-times"></i></a>
+      <a href="{{ route(($rp ?? 'unit-admin.') . 'renewals-manage') }}" class="btn bo bsm"><i class="fas fa-times"></i></a>
     </form>
   </div>
 
@@ -76,7 +76,7 @@
                 onclick="editRenewal({{ $r->id }})" title="Edit">
                 <i class="fas fa-edit"></i>
               </div>
-              <form method="POST" action="{{ route('unit-admin.renewals-manage.delete') }}"
+              <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'renewals-manage.delete') }}"
                     style="display:inline"
                     onsubmit="return confirm('Delete this renewal record for {{ addslashes($r->memberProfile->user->name ?? '') }}?')">
                 @csrf @method('DELETE')
@@ -123,7 +123,7 @@
       <span class="mt2">Add Renewal Record</span>
       <div class="mc3" onclick="cm('addRenewalM')"><i class="fas fa-times"></i></div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.renewals-manage.store') }}" onsubmit="return validateMembers()">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'renewals-manage.store') }}" onsubmit="return validateMembers()">
       @csrf
 
       @if ($errors->any() && old('form') === 'create')
@@ -230,7 +230,7 @@
       <span class="mt2">Edit Renewal Record</span>
       <div class="mc3" onclick="cm('editRenewalM')"><i class="fas fa-times"></i></div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.renewals-manage.update') }}">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'renewals-manage.update') }}">
       @csrf
 
       @if ($errors->any() && old('form') === 'edit')
@@ -293,7 +293,7 @@
 @section('scripts')
 <script>
 function editRenewal(id) {
-  fetch(`{{ url('/unit-admin/renewals-manage') }}/${id}/detail`)
+  fetch(`{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/renewals-manage') }}/${id}/detail`)
     .then(r => r.json())
     .then(d => {
       document.getElementById('editRenewalId').value      = d.id;

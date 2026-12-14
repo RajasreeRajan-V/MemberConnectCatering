@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Other Fees')
 @section('page_title', 'Other Fees')
 
@@ -37,7 +37,7 @@
                 {{ $f->due_date ? $f->due_date->format('d M Y') : '—' }}
               </td>
               <td>
-                <a href="{{ route('unit-admin.other-fees.payers', $f->id) }}" style="color:var(--accent)">
+                <a href="{{ route(($rp ?? 'unit-admin.') . 'other-fees.payers', $f->id) }}" style="color:var(--accent)">
                   {{ $f->payments_count }} member(s)
                 </a>
               </td>
@@ -54,7 +54,7 @@
                     <i class="fas fa-edit"></i>
                   </div>
 
-                  <form method="POST" action="{{ route('unit-admin.other-fees.toggle') }}" style="display:inline">
+                  <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'other-fees.toggle') }}" style="display:inline">
                     @csrf @method('PUT')
                     <input type="hidden" name="id" value="{{ $f->id }}">
                     <button type="submit" class="ab" title="{{ $f->is_active ? 'Deactivate' : 'Activate' }}">
@@ -62,7 +62,7 @@
                     </button>
                   </form>
 
-                  <form method="POST" action="{{ route('unit-admin.other-fees.delete') }}"
+                  <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'other-fees.delete') }}"
                         style="display:inline"
                         onsubmit="return confirm('Delete {{ addslashes($f->title) }}?')">
                     @csrf @method('DELETE')
@@ -98,7 +98,7 @@
         <span class="mt2">Create Other Fee</span>
         <div class="mc3" onclick="resetAddFeeModal(); cm('addFeeM')"><i class="fas fa-times"></i></div>
       </div>
-      <form method="POST" action="{{ route('unit-admin.other-fees.store') }}" id="addFeeForm">
+      <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'other-fees.store') }}" id="addFeeForm">
         @csrf
 
         @if ($errors->any() && old('form') === 'create')
@@ -155,7 +155,7 @@
         <span class="mt2">Edit Other Fee</span>
         <div class="mc3" onclick="resetEditFeeModal(); cm('editFeeM')"><i class="fas fa-times"></i></div>
       </div>
-      <form method="POST" action="{{ route('unit-admin.other-fees.update') }}" id="editFeeForm">
+      <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'other-fees.update') }}" id="editFeeForm">
         @csrf @method('PUT')
 
         @if ($errors->any() && old('form') === 'edit')
@@ -228,7 +228,7 @@ function resetEditFeeModal() {
 
 function editFee(id) {
     resetEditFeeModal(); // clear stale data before the fetch resolves
-    fetch(`{{ url('/unit-admin/other-fees') }}/${id}/detail`)
+    fetch(`{{ url('/' . (($rp ?? 'unit-admin.') === 'zone-admin.' ? 'zone-admin' : 'meghala-admin') . '/other-fees') }}/${id}/detail`)
         .then(r => r.json())
         .then(f => {
             document.getElementById('editFeeId').value       = id;

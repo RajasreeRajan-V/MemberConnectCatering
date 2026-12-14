@@ -1,16 +1,16 @@
 @extends('layouts.district-admin')
 @section('title', 'Unit Admins')
-@section('page_title', 'Taluk Admins')
+@section('page_title', 'Meghala Admins')
 
 @section('content')
 
 <div class="card">
   <div class="ch">
     <div class="ct">
-      <i class="fas fa-user-shield"></i>Taluk Admins in {{ auth()->user()->districtAdmin->district->name ?? 'Your District' }}
+      <i class="fas fa-user-shield"></i>Meghala Admins in {{ auth()->user()->districtAdmin->district->name ?? 'Your District' }}
     </div>
     <button class="btn bp bsm" onclick="om('addUAM')">
-      <i class="fas fa-plus"></i>Create Taluk Admin
+      <i class="fas fa-plus"></i>Create Meghala Admin
     </button>
   </div>
   <div class="tw">
@@ -21,7 +21,7 @@
           <th>Name</th>
           <th>Email</th>
           <th>Phone</th>
-          <th>Taluk</th>
+          <th>Meghala</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
@@ -100,7 +100,7 @@
           <td colspan="7">
             <div class="empty-state">
               <i class="fas fa-user-shield"></i>
-              <p>No taluk admins yet. Create one for a taluk in your district.</p>
+              <p>No meghala admins yet. Create one for a meghala in your district.</p>
             </div>
           </td>
         </tr>
@@ -114,7 +114,7 @@
 <div id="addUAM" class="mo">
   <div class="md">
     <div class="mh">
-      <span class="mt2">Create Taluk Admin</span>
+      <span class="mt2">Create Meghala Admin</span>
       <div class="mc3" onclick="cm('addUAM')">
         <i class="fas fa-times"></i>
       </div>
@@ -165,9 +165,9 @@
                  required>
         </div>
         <div class="fg">
-          <label>Assign Taluk</label>
+          <label>Assign Meghala</label>
           <select name="unit_id" required>
-            <option value="">Select Taluk</option>
+            <option value="">Select Meghala</option>
             @foreach($units as $unit)
               <option value="{{ $unit->id }}"
                 @selected(old('form') === 'create' && old('unit_id') == $unit->id)>
@@ -201,7 +201,7 @@
 <div id="editUAM" class="mo">
   <div class="md">
     <div class="mh">
-      <span class="mt2">Edit Taluk Admin</span>
+      <span class="mt2">Edit Meghala Admin</span>
       <div class="mc3" onclick="cm('editUAM')">
         <i class="fas fa-times"></i>
       </div>
@@ -252,9 +252,9 @@
                  pattern="[6-9]{1}[0-9]{9}" required>
         </div>
         <div class="fg s2">
-          <label>Assign Taluk</label>
+          <label>Assign Meghala</label>
           <select name="unit_id" id="editUAUnit" required>
-            <option value="">Select Taluk</option>
+            <option value="">Select Meghala</option>
             @foreach($units as $unit)
               <option value="{{ $unit->id }}"
                 @selected(old('form') === 'edit' && old('unit_id') == $unit->id)>

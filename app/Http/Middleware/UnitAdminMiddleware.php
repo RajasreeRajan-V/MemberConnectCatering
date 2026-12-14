@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
 class UnitAdminMiddleware
@@ -26,6 +27,9 @@ class UnitAdminMiddleware
         }
 
         Auth::shouldUse('unit_admin');
+
+        View::share('rp', 'unit-admin.');
+        View::share('panelLayout', 'unit-admin.layout');
 
         return $next($request);
     }

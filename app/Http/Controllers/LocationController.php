@@ -132,9 +132,8 @@ public function getDistricts(Request $request)
         ->get()
         ->map(function ($district) {
             return [
-                'id'       => $district->id,
-                'state_id' => (int) $district->state_id,
-                'name'     => $district->name,
+                'id'   => (string) $district->id,
+                'name' => $district->name,
             ];
         });
 
@@ -275,6 +274,69 @@ public function getUnits(Request $request)
         'Units fetched successfully'
     );
 }
+
+    // POST /api/meghalas
+    public function getMeghalas(Request $request)
+    {
+        $districtRule = Rule::exists('districts', 'id');
+        if ($fixed = State::fixed()) {
+            $districtRule = $districtRule->where('state_id', $fixed->id);
+        }
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'district_id' => ['required', $districtRule],
+        ])->stopOnFirstFailure();
+
+        if ($validator->fails()) {
+            return ApiResponse::error($validator->errors()->first(), 422);
+        }
+
+        $meghalas = Unit::where('district_id', $request->district_id)
+            ->where('is_active', true)
+            ->select('id', 'district_id', 'name')
+            ->orderBy('name')
+            ->get()
+            ->map(function ($unit) {
+                return [
+                    'id'          => (string) $unit->id,
+                    'district_id' => (string) $unit->district_id,
+                    'name'        => $unit->name,
+                ];
+            });
+
+        return ApiResponse::success($meghalas, 'Meghalas fetched successfully');
+    }
+
+    // POST /api/zones
+    public function getZones(Request $request)
+    {
+        if (!$request->filled('meghala_id') && $request->filled('unit_id')) {
+            $request->merge(['meghala_id' => $request->unit_id]);
+        }
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'meghala_id' => ['required', Rule::exists('units', 'id')],
+        ])->stopOnFirstFailure();
+
+        if ($validator->fails()) {
+            return ApiResponse::error($validator->errors()->first(), 422);
+        }
+
+        $zones = \App\Models\Zone::where('unit_id', $request->meghala_id)
+            ->where('is_active', true)
+            ->select('id', 'unit_id', 'name')
+            ->orderBy('name')
+            ->get()
+            ->map(function ($zone) {
+                return [
+                    'id'         => (string) $zone->id,
+                    'meghala_id' => (string) $zone->unit_id,
+                    'name'       => $zone->name,
+                ];
+            });
+
+        return ApiResponse::success($zones, 'Zones fetched successfully');
+    }
 
     // POST /api/admin/units
     public function createUnit(Request $request)

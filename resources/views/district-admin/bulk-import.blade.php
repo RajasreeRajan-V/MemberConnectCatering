@@ -121,7 +121,7 @@
   <div>
     <div style="font-size:13px;font-weight:600;">{{ $district->name }}</div>
     <div style="font-size:11px;color:var(--text-dim);">
-            Members can only be imported into taluks of this district
+            Members can only be imported into meghalas of this district
       @unless(\App\Models\State::fixed())
         · {{ $district->state->name ?? '' }}
       @endunless
@@ -151,7 +151,7 @@
                     margin:0 auto 10px;font-size:20px;">2️⃣</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Fill Data</div>
         <div style="font-size:11px;color:var(--text-dim);">
-          Fill member details including address, and type the Taluk name exactly as listed below
+          Fill member details including address, and type the Meghala name exactly as listed below
         </div>
       </div>
       <div style="text-align:center;padding:16px;">
@@ -170,25 +170,25 @@
                 border:1px solid rgba(251,146,60,0.2);
                 border-radius:8px;font-size:11.5px;color:var(--orange);">
       <i class="fas fa-triangle-exclamation" style="margin-right:6px;"></i>
-      <b>Note:</b> State and district are filled automatically. Only the <b>taluk</b> name is needed
-      per row, and it must be one of the taluks listed below. Profile photos cannot be added
+      <b>Note:</b> State and district are filled automatically. Only the <b>meghala</b> name is needed
+      per row, and it must be one of the meghalas listed below. Profile photos cannot be added
       via CSV. Add them afterward from the Members page.
     </div>
   </div>
 </div>
 
-{{-- TALUKS REFERENCE --}}
+{{-- MEGHALAS REFERENCE --}}
 <div class="card" style="margin-bottom:18px;">
   <div class="ch">
-    <div class="ct"><i class="fas fa-building"></i>Valid Taluks (use exact name)</div>
-    <input type="text" id="unitSearch" placeholder="Search Taluk..."
+    <div class="ct"><i class="fas fa-building"></i>Valid Meghalas (use exact name)</div>
+    <input type="text" id="unitSearch" placeholder="Search Meghala..."
            oninput="filterUnits(this.value)"
            style="padding:4px 12px;font-size:11px;border-radius:20px;width:180px;">
   </div>
   <div class="tw">
     <table>
       <thead>
-        <tr><th>Taluk Name</th></tr>
+        <tr><th>Meghala Name</th></tr>
       </thead>
       <tbody id="unitTable">
         @forelse($units->sortBy('name') as $unit)
@@ -198,7 +198,7 @@
         @empty
         <tr>
           <td style="text-align:center;color:var(--text-dim);padding:24px;">
-            No taluks in your district yet. Create a taluk first from the Taluk page.
+            No meghalas in your district yet. Create a meghala first from the Meghala page.
           </td>
         </tr>
         @endforelse
@@ -254,7 +254,7 @@
           📋 CSV Column Order:
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          @foreach(['name','email (optional)','phone','dob (YYYY-MM-DD)','organization','taluk (name)','address'] as $i => $col)
+          @foreach(['name','email (optional)','phone','dob (YYYY-MM-DD)','organization','meghala (name)','address'] as $i => $col)
           <span style="background:rgba(79,142,247,0.1);color:var(--accent-2);
                        padding:2px 8px;border-radius:4px;font-size:10px;font-weight:500;">
             {{ $i+1 }}. {{ $col }}
@@ -269,10 +269,10 @@
         </div>
       </div>
 
-      {{-- TALUK NOTE --}}
+      {{-- MEGHALA NOTE --}}
       <div style="margin-top:10px;font-size:11px;color:var(--text-dim);">
         <i class="fas fa-info-circle" style="color:var(--accent)"></i>
-        <b>Taluk</b> must be typed as a name exactly as listed above (capital letters and extra spaces are ignored).
+        <b>Meghala</b> must be typed as a name exactly as listed above (capital letters and extra spaces are ignored).
         If the name is not found in your district, the row is rejected.
       </div>
 

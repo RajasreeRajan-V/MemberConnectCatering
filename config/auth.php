@@ -54,6 +54,10 @@ return [
         'driver'   => 'session',
         'provider' => 'users',
     ],
+    'zone_admin' => [
+        'driver'   => 'session',
+        'provider' => 'users',
+    ],
 ],
 
     /*

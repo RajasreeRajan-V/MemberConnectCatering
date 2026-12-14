@@ -66,14 +66,14 @@
   {{-- ── HEADER ── --}}
   @if($status === 'approved')
     <div class="header-approved">
-      <h1>🎓 Fumma</h1>
-      <p>Education Consultancy Association</p>
+      <h1>🎓 ServeNet</h1>
+      <p>Member Association</p>
       <div class="badge">✅ Membership Approved</div>
     </div>
   @else
     <div class="header-rejected">
       <h1>🎓 MemberNet</h1>
-      <p>Education Consultancy Association</p>
+      <p>Member Association</p>
       <div class="badge">❌ Application Update</div>
     </div>
   @endif
@@ -89,7 +89,7 @@
 
       <p>Dear <b>{{ $memberName }}</b>,</p>
       <p>
-        Your Fumma membership application for <b>{{ $unitName }}</b> unit
+        Your ServeNet membership application for <b>{{ $unitName }}</b> unit
         has been reviewed and approved by your Unit Admin.
       </p>
 
@@ -101,7 +101,7 @@
             <span class="step-num">1</span>
           </td>
           <td class="step-text">
-            Log in to the Fumma app using your registered email and password.
+            Log in to the ServeNet app using your registered email and password.
           </td>
         </tr>
       </table>
@@ -134,7 +134,7 @@
 
       <p>Dear <b>{{ $memberName }}</b>,</p>
       <p>
-        Thank you for applying for Fumma membership under
+        Thank you for applying for ServeNet membership under
         <b>{{ $unitName }}</b> unit. After review, your application
         has not been approved at this time.
       </p>
@@ -168,7 +168,7 @@
   </div>
 
   <div class="footer">
-    &copy; {{ date('Y') }} Fumma — Consultancy Association
+    &copy; {{ date('Y') }} ServeNet — Member Association
   </div>
 
 </div>

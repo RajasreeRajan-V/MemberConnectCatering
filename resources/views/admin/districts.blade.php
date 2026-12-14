@@ -22,7 +22,7 @@
           @unless($fixedState)
             <th>State</th>
           @endunless
-          <th>Taluk</th>
+          <th>Meghala</th>
           <th>Actions</th>
         </tr>
       </thead>

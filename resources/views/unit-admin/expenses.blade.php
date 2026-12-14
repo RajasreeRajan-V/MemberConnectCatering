@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Expenses')
 @section('page_title', 'Expenses')
 
@@ -163,7 +163,7 @@
                 </div>
 
                 {{-- DELETE --}}
-                <form method="POST" action="{{ route('unit-admin.expenses.delete') }}" style="display:inline"
+                <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'expenses.delete') }}" style="display:inline"
                       onsubmit="return confirm('Delete {{ addslashes($e->title) }}?')">
                   @csrf @method('DELETE')
                   <input type="hidden" name="id" value="{{ $e->id }}">
@@ -217,7 +217,7 @@
         <i class="fas fa-times"></i>
       </div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.expenses.store') }}" id="addExpenseForm">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'expenses.store') }}" id="addExpenseForm">
       @csrf
 
       @if ($errors->any())
@@ -293,7 +293,7 @@
         <i class="fas fa-times"></i>
       </div>
     </div>
-    <form method="POST" action="{{ route('unit-admin.expenses.update') }}" id="editExpenseForm">
+    <form method="POST" action="{{ route(($rp ?? 'unit-admin.') . 'expenses.update') }}" id="editExpenseForm">
       @csrf
       <input type="hidden" name="id" id="editExpenseId">
       <div class="fgrid">

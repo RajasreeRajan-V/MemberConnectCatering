@@ -18,7 +18,7 @@
           <th>#</th>
           <th>State Name</th>
           <th>Districts</th>
-          <th>Taluk</th>
+          <th>Meghala</th>
           <th>Actions</th>
         </tr>
       </thead>

@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'super_admin'    => \App\Http\Middleware\SuperAdminMiddleware::class,
             'unit_admin'     => \App\Http\Middleware\UnitAdminMiddleware::class,
+            'zone_admin'     => \App\Http\Middleware\ZoneAdminMiddleware::class,
             'district_admin' => \App\Http\Middleware\DistrictAdminMiddleware::class,
         ]);
     })
@@ -34,8 +35,11 @@ return Application::configure(basePath: dirname(__DIR__))
             if (str_starts_with($request->path(), 'district-admin')) {
                 return redirect()->route('district-admin.login');
             }
-            if (str_starts_with($request->path(), 'unit-admin')) {
+            if (str_starts_with($request->path(), 'unit-admin') || str_starts_with($request->path(), 'meghala-admin')) {
                 return redirect()->route('unit-admin.login');
+            }
+            if (str_starts_with($request->path(), 'zone-admin')) {
+                return redirect()->route('zone-admin.login');
             }
             return redirect()->route('admin.login');
         });

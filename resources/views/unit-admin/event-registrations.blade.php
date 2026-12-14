@@ -1,4 +1,4 @@
-@extends('unit-admin.layout')
+@extends($panelLayout ?? 'unit-admin.layout')
 @section('title', 'Event Registrations')
 @section('page_title', 'Event Registrations')
 
@@ -6,7 +6,7 @@
 
 {{-- BACK LINK --}}
 <div style="margin-bottom:14px;">
-  <a href="{{ route('unit-admin.events') }}" class="btn bo bsm">
+  <a href="{{ route(($rp ?? 'unit-admin.') . 'events') }}" class="btn bo bsm">
     <i class="fas fa-arrow-left"></i> Back to Events
   </a>
 </div>

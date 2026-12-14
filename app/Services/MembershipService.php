@@ -4,50 +4,81 @@ namespace App\Services;
 
 use App\Models\MemberProfile;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 class MembershipService
 {
     public function approve(MemberProfile $profile): MemberProfile
     {
-        return DB::transaction(function () use ($profile) {
-            $profile = MemberProfile::with(['user', 'unit', 'district'])
-                ->lockForUpdate()
-                ->findOrFail($profile->id);
+        $maxAttempts = 10;
 
-            // An ID never changes once issued (e.g. rejected, then re-approved)
-            if (!$profile->membership_id) {
-                $profile->membership_id = $this->nextMembershipId($profile);
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            try {
+                return DB::transaction(function () use ($profile) {
+                    $locked = MemberProfile::with(['user', 'unit', 'zone', 'district'])
+                        ->lockForUpdate()
+                        ->findOrFail($profile->id);
+
+                    // An ID never changes once issued (e.g. profile updates or re-approvals)
+                    if (!$locked->membership_id) {
+                        $locked->membership_id = $this->generateUniqueId($locked);
+                    }
+
+                    $locked->status      = 'APPROVED';
+                    $locked->joined_date = $locked->joined_date ?? Carbon::now()->toDateString();
+                    $locked->save();
+
+                    return $locked;
+                });
+            } catch (QueryException $e) {
+                $errorCode = $e->errorInfo[1] ?? null;
+                $isDuplicate = $e->getCode() === '23000' || $errorCode === 1062 || $errorCode === 19;
+                if (!$isDuplicate || $attempt === $maxAttempts) {
+                    throw $e;
+                }
             }
+        }
 
-            $profile->status      = 'APPROVED';
-            $profile->joined_date = $profile->joined_date ?? Carbon::now()->toDateString();
-            $profile->save();
-
-            return $profile;
-        });
+        throw new \RuntimeException('Unable to generate a unique Membership ID after multiple attempts.');
     }
 
-    // Format: FuMMA/KAS/004 (serial per district code)
-private function nextMembershipId(MemberProfile $profile): string
-{
-    $districtCode = strtoupper(substr($profile->district->name ?? 'XXX', 0, 3));
+    /**
+     * Format: ZZZ/MMM/XXXX
+     * ZZZ = First 3 letters of Zone name (uppercase)
+     * MMM = First 3 letters of Meghala name (uppercase)
+     * XXXX = Random 4-digit number (1000-9999)
+     */
+    public function generateUniqueId(MemberProfile $profile): string
+    {
+        $profile->loadMissing(['zone', 'unit']);
 
-    $newPrefix  = 'FuMMA/' . $districtCode . '/';
-    $prevPrefix = 'FUMMA/' . $districtCode . '/';   // IDs already issued in the previous format
-    $oldPrefix  = 'FUMMA-' . $districtCode . '-';   // IDs issued in the oldest format
+        $zoneCode    = $this->extractCode($profile->zone?->name, 'ZON');
+        $meghalaCode = $this->extractCode($profile->unit?->name, 'MEG');
 
-    $maxSerial = MemberProfile::withTrashed()   // remove withTrashed() if no SoftDeletes
-        ->whereNotNull('membership_id')
-        ->where(function ($q) use ($newPrefix, $prevPrefix, $oldPrefix) {
-            $q->where('membership_id', 'LIKE', $newPrefix . '%')
-              ->orWhere('membership_id', 'LIKE', $prevPrefix . '%')
-              ->orWhere('membership_id', 'LIKE', $oldPrefix . '%');
-        })
-        ->lockForUpdate()
-        ->selectRaw("MAX(CAST(SUBSTRING_INDEX(REPLACE(membership_id, '/', '-'), '-', -1) AS UNSIGNED)) as max_serial")
-        ->value('max_serial');
+        for ($i = 0; $i < 50; $i++) {
+            $random    = random_int(1000, 9999);
+            $candidate = "{$zoneCode}/{$meghalaCode}/{$random}";
 
-    return $newPrefix . str_pad(((int) $maxSerial) + 1, 3, '0', STR_PAD_LEFT);
-}
+            $exists = MemberProfile::withTrashed()
+                ->where('membership_id', $candidate)
+                ->exists();
+
+            if (!$exists) {
+                return $candidate;
+            }
+        }
+
+        throw new \RuntimeException("Unable to generate a unique Member ID for {$zoneCode}/{$meghalaCode}.");
+    }
+
+    private function extractCode(?string $name, string $fallback): string
+    {
+        $letters = strtoupper((string) preg_replace('/[^A-Za-z]/', '', (string) $name));
+        if ($letters === '') {
+            return $fallback;
+        }
+
+        return str_pad(substr($letters, 0, 3), 3, 'X');
+    }
 }

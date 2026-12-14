@@ -378,8 +378,7 @@ public function storeUnit(Request $request)
             return back()->with('error', 'This unit already has an admin!');
         }
 
-        $firstName = explode(' ', $request->name)[0];
-        $password  = $firstName . '@' . rand(1000, 9999);
+        $password  = $request->phone;
 
         $user = User::create([
             'name' => $request->name,
@@ -489,8 +488,7 @@ public function storeUnit(Request $request)
         // fresh password, same as the "Reset Password" action.
         $newPassword = null;
         if ($emailChanged || $request->boolean('resend_email')) {
-            $firstName   = explode(' ', $request->name)[0];
-            $newPassword = $firstName . '@' . rand(1000, 9999);
+            $newPassword = $request->phone;
             $user->password = $newPassword;
         }
 
@@ -532,8 +530,7 @@ public function storeUnit(Request $request)
 
         $unitAdmin = UnitAdmin::find($request->id);
         $user = User::find($unitAdmin->user_id);
-        $firstName = explode(' ', $user->name)[0];
-        $newPassword = $firstName . '@' . rand(1000, 9999);
+        $newPassword = $user->phone;
         $user->password = $newPassword;
         $user->save();
 
@@ -571,7 +568,7 @@ public function storeUnit(Request $request)
     $admin = Auth::guard('super_admin')->user();
 
     if (!$admin || !\Illuminate\Support\Facades\Hash::check((string) $request->password, $admin->password)) {
-        return back()->with('error', 'Incorrect password. Taluk Admin was not deleted.');
+        return back()->with('error', 'Incorrect password. Meghala Admin was not deleted.');
     }
 
     $unitAdmin = UnitAdmin::find($request->id);
@@ -596,7 +593,7 @@ public function storeUnit(Request $request)
         }
     });
 
-    return back()->with('success', 'Taluk Admin deleted successfully!');
+    return back()->with('success', 'Meghala Admin deleted successfully!');
 }
 
     // ─────────────────────────────────
@@ -649,8 +646,7 @@ public function storeUnit(Request $request)
             return back()->with('error', 'This district already has an admin!');
         }
 
-        $firstName = explode(' ', $request->name)[0];
-        $password  = $firstName . '@' . rand(1000, 9999);
+        $password  = $request->phone;
 
         $user = User::create([
             'name'      => $request->name,
@@ -757,8 +753,7 @@ public function storeUnit(Request $request)
         // forces a fresh password, since we never keep the old plaintext one.
         $newPassword = null;
         if ($emailChanged || $request->boolean('resend_email')) {
-            $firstName   = explode(' ', $request->name)[0];
-            $newPassword = $firstName . '@' . rand(1000, 9999);
+            $newPassword = $request->phone;
             $user->password = $newPassword;
         }
 
@@ -871,7 +866,7 @@ public function storeUnit(Request $request)
 {
     $fixed = State::fixed();
 
-    $query = MemberProfile::with(['user', 'unit', 'district', 'state']);
+    $query = MemberProfile::with(['user', 'unit', 'zone', 'district', 'state']);
 
     if ($request->filled('status')) {
         $query->where('status', $request->status);
@@ -887,7 +882,9 @@ public function storeUnit(Request $request)
         'members' => $query->latest()->paginate(20),
         'districts' => $fixed
             ? District::where('state_id', $fixed->id)->orderBy('name')->get()
-            : District::all(),
+            : District::orderBy('name')->get(),
+        'meghalas' => Unit::with('district')->where('is_active', true)->orderBy('name')->get(),
+        'zones' => \App\Models\Zone::with('unit.district')->where('is_active', true)->orderBy('name')->get(),
         'states' => State::all(),
         'fixedState' => $fixed,
         'status' => $request->status,
@@ -929,6 +926,7 @@ if ($fixed = State::fixed()) {
             'state_id'     => 'required|exists:states,id',
             'district_id'  => 'required|exists:districts,id',
             'unit_id'      => 'required|exists:units,id',
+            'zone_id'      => 'nullable|exists:zones,id',
             'photo'        => 'required|image|mimes:jpg,jpeg,png|max:2048',
         ], [
             'name.max'         => 'Name cannot exceed 100 characters.',
@@ -949,6 +947,22 @@ if ($fixed = State::fixed()) {
             'photo.mimes'    => 'Photo must be a jpg, jpeg or png file.',
             'photo.max'      => 'Photo cannot exceed 2MB.',
         ]);
+
+        $unitBelongs = Unit::where('id', $request->unit_id)
+            ->where('district_id', $request->district_id)
+            ->exists();
+        if (!$unitBelongs) {
+            return back()->withErrors(['unit_id' => 'Selected Meghala does not belong to the chosen District.'])->withInput();
+        }
+
+        if ($request->filled('zone_id')) {
+            $zoneBelongs = \App\Models\Zone::where('id', $request->zone_id)
+                ->where('unit_id', $request->unit_id)
+                ->exists();
+            if (!$zoneBelongs) {
+                return back()->withErrors(['zone_id' => 'Selected Zone does not belong to the chosen Meghala.'])->withInput();
+            }
+        }
 
         // Email is optional: always store NULL (never '') so the unique index is safe
         $email = trim((string) $request->email) !== '' ? trim($request->email) : null;
@@ -980,6 +994,7 @@ if ($fixed = State::fixed()) {
                 $profile = MemberProfile::create([
                     'user_id'         => $user->id,
                     'unit_id'         => $request->unit_id,
+                    'zone_id'         => $request->zone_id ?: null,
                     'district_id'     => $request->district_id,
                     'state_id'        => $request->state_id,
                     'status'          => 'PENDING',
@@ -1632,22 +1647,22 @@ public function downloadTemplate()
     if (!$fixed) {
         $columns[] = 'state';
     }
-    array_push($columns, 'district', 'taluk', 'address');
+    array_push($columns, 'district', 'meghala', 'address');
 
     $unit     = Unit::with('district.state')
         ->when($fixed, fn($q) => $q->whereHas('district', fn($d) => $d->where('state_id', $fixed->id)))
         ->first();
     $state    = $unit?->district?->state?->name ?? 'Kerala';
     $district = $unit?->district?->name ?? 'Kozhikode';
-    $taluk    = $unit?->name ?? 'Vadakara';
+    $meghala    = $unit?->name ?? 'Vadakara';
 
     // Builds one sample row, adding the state cell only when needed
-    $makeRow = function ($name, $email, $phone, $dob, $shop, $address) use ($fixed, $state, $district, $taluk) {
+    $makeRow = function ($name, $email, $phone, $dob, $shop, $address) use ($fixed, $state, $district, $meghala) {
         $row = [$name, $email, $phone, $dob, $shop];
         if (!$fixed) {
             $row[] = $state;
         }
-        return array_merge($row, [$district, $taluk, $address]);
+        return array_merge($row, [$district, $meghala, $address]);
     };
 
     // Rows 1-2 are examples (delete or overwrite them); the rest are blank numbered rows.
@@ -1729,7 +1744,7 @@ public function downloadTemplate()
                 'shop_name' => trim($cells[4] ?? ''),
                 'state'     => $hasStateCol ? trim($cells[5] ?? '') : '',
                 'district'  => trim($cells[$c] ?? ''),
-                'taluk'     => trim($cells[$c + 1] ?? ''),
+                'meghala'     => trim($cells[$c + 1] ?? ''),
                 'address'   => trim($cells[$c + 2] ?? ''),
             ];
             
@@ -1807,7 +1822,7 @@ public function downloadTemplate()
             if (empty($data['address']))          $errors[] = 'Address is required';
             if (strlen($data['address']) > 500)   $errors[] = 'Address cannot exceed 500 characters';
 
-            // ── State → District → Taluk ──
+            // ── State → District → Meghala ──
             $stateModel = $districtModel = $unitModel = null;
 
             if (empty($data['state'])) {
@@ -1830,14 +1845,14 @@ public function downloadTemplate()
                 }
             }
 
-            if (empty($data['taluk'])) {
-                $errors[] = 'Taluk is required';
+            if (empty($data['meghala'])) {
+                $errors[] = 'Meghala is required';
             } elseif ($districtModel) {
                 $unitModel = Unit::where('district_id', $districtModel->id)
-                    ->whereRaw('LOWER(TRIM(name)) = ?', [$norm($data['taluk'])])
+                    ->whereRaw('LOWER(TRIM(name)) = ?', [$norm($data['meghala'])])
                     ->first();
                 if (!$unitModel) {
-                    $errors[] = "Taluk '{$data['taluk']}' not found in district '{$districtModel->name}'";
+                    $errors[] = "Meghala '{$data['meghala']}' not found in district '{$districtModel->name}'";
                 }
             }
 
