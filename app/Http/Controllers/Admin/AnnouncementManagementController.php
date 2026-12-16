@@ -142,9 +142,10 @@ class AnnouncementManagementController extends Controller
             'images.*'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'pdf'         => 'nullable|file|mimes:pdf|max:10240',
             'pdfs.*'      => 'nullable|file|mimes:pdf|max:10240',
-            'video'       => 'nullable|file|mimes:mp4,webm,mov|max:2048',
-            'videos.*'    => 'nullable|file|mimes:mp4,webm,mov|max:2048',
-            'video_urls'  => 'nullable|string',
+            'video'           => 'nullable|file|mimes:mp4,webm,mov|max:2048',
+            'videos.*'        => 'nullable|file|mimes:mp4,webm,mov|max:2048',
+            'video_thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'video_urls'      => 'nullable|string',
         ]);
 
         $target = $this->resolveTarget($request, $ctx);
@@ -184,9 +185,10 @@ class AnnouncementManagementController extends Controller
             'images.*'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'pdf'         => 'nullable|file|mimes:pdf|max:10240',
             'pdfs.*'      => 'nullable|file|mimes:pdf|max:10240',
-            'video'       => 'nullable|file|mimes:mp4,webm,mov|max:2048',
-            'videos.*'    => 'nullable|file|mimes:mp4,webm,mov|max:2048',
-            'video_urls'  => 'nullable|string',
+            'video'           => 'nullable|file|mimes:mp4,webm,mov|max:2048',
+            'videos.*'        => 'nullable|file|mimes:mp4,webm,mov|max:2048',
+            'video_thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'video_urls'      => 'nullable|string',
         ]);
 
         $announcement = $this->scopedQuery($ctx)->findOrFail($request->id);
@@ -213,6 +215,12 @@ class AnnouncementManagementController extends Controller
             return false;
         })->values()->merge($this->storePdfs($request))->all();
 
+        $newVideos = $this->storeVideos($request);
+        $uploadedThumb = collect($newVideos)->pluck('thumbnail_url')->filter()->first() ?? '';
+        if ($uploadedThumb === '' && $request->hasFile('video_thumbnail') && $request->file('video_thumbnail')->isValid()) {
+            $uploadedThumb = $request->file('video_thumbnail')->store('announcements/thumbnails', 'public');
+        }
+
         $removeVideos = (array) $request->input('remove_videos', []);
         $videos = collect($announcement->videos ?? [])->reject(function ($video) use ($removeVideos) {
             $path = is_array($video) ? ($video['path'] ?? $video['url'] ?? '') : $video;
@@ -223,7 +231,12 @@ class AnnouncementManagementController extends Controller
                 return true;
             }
             return false;
-        })->values()->merge($this->storeVideos($request))->all();
+        })->map(function ($video) use ($uploadedThumb) {
+            if ($uploadedThumb !== '' && is_array($video)) {
+                $video['thumbnail_url'] = $uploadedThumb;
+            }
+            return $video;
+        })->values()->merge($newVideos)->all();
 
         $isActive = $request->boolean('is_active', $announcement->is_active);
 
@@ -429,13 +442,18 @@ class AnnouncementManagementController extends Controller
     private function storeVideos(Request $request): array
     {
         $items = [];
+        $thumbPath = '';
+        if ($request->hasFile('video_thumbnail') && $request->file('video_thumbnail')->isValid()) {
+            $thumbPath = $request->file('video_thumbnail')->store('announcements/thumbnails', 'public');
+        }
+
         if ($request->hasFile('video')) {
             $file = $request->file('video');
             if ($file && $file->isValid()) {
                 $items[] = [
                     'title'         => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
                     'path'          => $file->store('announcements/videos', 'public'),
-                    'thumbnail_url' => '',
+                    'thumbnail_url' => $thumbPath,
                 ];
             }
         }
@@ -445,7 +463,7 @@ class AnnouncementManagementController extends Controller
                     $items[] = [
                         'title'         => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
                         'path'          => $file->store('announcements/videos', 'public'),
-                        'thumbnail_url' => '',
+                        'thumbnail_url' => $thumbPath,
                     ];
                 }
             }
@@ -459,7 +477,7 @@ class AnnouncementManagementController extends Controller
                     $items[] = [
                         'title'         => basename(parse_url($url, PHP_URL_PATH) ?: 'Video'),
                         'url'           => $url,
-                        'thumbnail_url' => '',
+                        'thumbnail_url' => $thumbPath,
                     ];
                 }
             }

@@ -23,7 +23,7 @@ class AdvertisementController extends Controller
         $items = $paginator->getCollection()->map(function ($ad) {
             $img = (string) ($ad->image ?? '');
             if ($img !== '' && !str_starts_with($img, 'http://') && !str_starts_with($img, 'https://')) {
-                $img = asset('storage/' . ltrim($img, '/'));
+                $img = url('/media/' . ltrim($img, '/'));
             }
 
             return [

@@ -294,6 +294,7 @@ class MemberController extends Controller
 
         $query = MemberProfile::with(['user'])
             ->when($profile->zone_id, fn ($q) => $q->where('zone_id', $profile->zone_id), fn ($q) => $q->where('unit_id', $profile->unit_id))
+            ->where('id', '!=', $profile->id)
             ->whereIn('status', ['APPROVED', 'ACTIVE']);
 
         if (!empty($keyword)) {
@@ -488,7 +489,14 @@ class MemberController extends Controller
 
     private function formatProfileData(User $user, MemberProfile $profile): array
     {
-        $licences = app(LicenceService::class)->getLicences($profile);
+        $licences = collect(app(LicenceService::class)->getLicences($profile))
+            ->map(fn ($lic) => collect($lic)->except([
+                'valid_from',
+                'valid_until',
+                'renewal_date',
+            ])->all())
+            ->values()
+            ->all();
         $partners = $profile->partners->map(fn ($p) => [
             'id'                      => (string) $p->id,
             'partner_id'              => (string) ($p->partner_id ?? ''),

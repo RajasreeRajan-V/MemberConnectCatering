@@ -1082,6 +1082,10 @@
         onclick="closeSidebar()">
         <i class="fas fa-bullhorn"></i>Announcements
       </a>
+      <a class="ni {{ request()->routeIs('admin.advertisements*') ? 'active' : '' }}" href="{{ route('admin.advertisements') }}"
+        onclick="closeSidebar()">
+        <i class="fas fa-ad"></i>Advertisements
+      </a>
       <a class="ni {{ request()->routeIs('admin.events*') ? 'active' : '' }}" href="{{ route('admin.events') }}"
         onclick="closeSidebar()">
         <i class="fas fa-calendar-alt"></i>Events

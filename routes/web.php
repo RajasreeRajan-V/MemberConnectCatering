@@ -20,6 +20,7 @@ use App\Http\Controllers\DistrictAdmin\DistrictAdminContentController;
 use App\Http\Controllers\DistrictAdmin\DistrictRenewalController;
 use App\Http\Controllers\DistrictAdmin\DistrictAdminReportController;
 use App\Http\Controllers\Admin\AnnouncementManagementController;
+use App\Http\Controllers\Admin\AdvertisementManagementController;
 
 Route::get('/storage/{path}', function (string $path) {
     $base = realpath(storage_path('app/public'));
@@ -191,6 +192,12 @@ Route::delete('/district-admins', [AdminController::class, 'deleteDistrictAdmin'
         Route::post('/announcements/update', [AnnouncementManagementController::class, 'update'])->name('announcements.update');
         Route::post('/announcements/toggle-status', [AnnouncementManagementController::class, 'toggleStatus'])->name('announcements.toggle-status');
         Route::delete('/announcements', [AnnouncementManagementController::class, 'destroy'])->name('announcements.delete');
+
+        Route::get('/advertisements', [AdvertisementManagementController::class, 'index'])->name('advertisements');
+        Route::post('/advertisements', [AdvertisementManagementController::class, 'store'])->name('advertisements.store');
+        Route::post('/advertisements/update', [AdvertisementManagementController::class, 'update'])->name('advertisements.update');
+        Route::post('/advertisements/toggle-status', [AdvertisementManagementController::class, 'toggleStatus'])->name('advertisements.toggle-status');
+        Route::delete('/advertisements', [AdvertisementManagementController::class, 'destroy'])->name('advertisements.delete');
 
         Route::get('/events', [AdminController::class, 'events'])->name('events');
         Route::post('/events', [AdminController::class, 'storeEvent'])->name('events.store');

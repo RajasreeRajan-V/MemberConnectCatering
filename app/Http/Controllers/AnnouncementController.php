@@ -26,6 +26,9 @@ class AnnouncementController extends Controller
             ->paginate($perPage);
 
         $items = $paginator->getCollection()->map(function ($a) use ($readIds) {
+            $images = $this->formatImages($a->images ?? []);
+            $fallbackThumb = $images[0] ?? '';
+
             return [
                 'id'           => (string) $a->id,
                 'title'        => $a->title,
@@ -34,9 +37,9 @@ class AnnouncementController extends Controller
                     ? $a->published_at->format('Y-m-d H:i:s')
                     : ($a->created_at ? $a->created_at->format('Y-m-d H:i:s') : ''),
                 'is_read'      => $readIds->has($a->id) ? '1' : '0',
-                'images'       => $this->formatImages($a->images ?? []),
+                'images'       => $images,
                 'pdfs'         => $this->formatPdfs($a->pdfs ?? []),
-                'videos'       => $this->formatVideos($a->videos ?? []),
+                'videos'       => $this->formatVideos($a->videos ?? [], $fallbackThumb),
             ];
         })->values();
 
@@ -104,24 +107,27 @@ class AnnouncementController extends Controller
         })->values()->all();
     }
 
-    private function formatVideos(array $videos): array
+    private function formatVideos(array $videos, string $fallbackThumb = ''): array
     {
-        return collect($videos)->map(function ($video) {
+        return collect($videos)->map(function ($video) use ($fallbackThumb) {
             if (is_string($video)) {
                 return [
                     'title'         => basename($video),
                     'url'           => $this->toAssetUrl($video),
-                    'thumbnail_url' => '',
+                    'thumbnail_url' => $this->youtubeThumbnail($video) ?: $fallbackThumb,
                 ];
             }
 
             $url = (string) ($video['url'] ?? $video['path'] ?? '');
             $thumb = (string) ($video['thumbnail_url'] ?? $video['thumbnail'] ?? '');
+            $thumbUrl = $thumb !== ''
+                ? $this->toAssetUrl($thumb)
+                : ($this->youtubeThumbnail($url) ?: $fallbackThumb);
 
             return [
                 'title'         => (string) ($video['title'] ?? basename($url)),
                 'url'           => $this->toAssetUrl($url),
-                'thumbnail_url' => $thumb !== '' ? $this->toAssetUrl($thumb) : '',
+                'thumbnail_url' => $thumbUrl,
             ];
         })->values()->all();
     }
@@ -132,6 +138,15 @@ class AnnouncementController extends Controller
             return $path;
         }
 
-        return asset('storage/' . ltrim($path, '/'));
+        return url('/media/' . ltrim($path, '/'));
+    }
+
+    private function youtubeThumbnail(string $url): string
+    {
+        if (preg_match('~(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/shorts/)([A-Za-z0-9_-]{6,})~', $url, $m)) {
+            return 'https://img.youtube.com/vi/' . $m[1] . '/hqdefault.jpg';
+        }
+
+        return '';
     }
 }

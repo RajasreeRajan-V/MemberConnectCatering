@@ -74,6 +74,9 @@
                     'url'   => str_starts_with((string)(is_array($v) ? ($v['url'] ?? $v['path'] ?? '') : $v), 'http')
                                 ? (is_array($v) ? ($v['url'] ?? $v['path']) : $v)
                                 : url('/media/' . ltrim((string)(is_array($v) ? ($v['path'] ?? '') : $v), '/')),
+                    'thumbnail_url' => (is_array($v) && !empty($v['thumbnail_url']))
+                                ? (str_starts_with((string)$v['thumbnail_url'], 'http') ? $v['thumbnail_url'] : url('/media/' . ltrim((string)$v['thumbnail_url'], '/')))
+                                : '',
                 ])->values(),
             ];
           @endphp
@@ -263,6 +266,10 @@
             <textarea name="video_urls" rows="2" placeholder="https://example.com/video.mp4"></textarea>
           </div>
           <div class="fg">
+            <label>Video Thumbnail Image (optional, JPG/PNG/WEBP — max 2 MB)</label>
+            <input type="file" name="video_thumbnail" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <div class="fg">
             <label>Status</label>
             <select name="is_active">
               <option value="1">Published (visible to target members)</option>
@@ -375,6 +382,10 @@
           <div class="fg">
             <label>Add External Video URLs (one per line)</label>
             <textarea name="video_urls" rows="2"></textarea>
+          </div>
+          <div class="fg">
+            <label>Video Thumbnail Image (optional, JPG/PNG/WEBP — max 2 MB)</label>
+            <input type="file" name="video_thumbnail" accept="image/jpeg,image/png,image/webp">
           </div>
           <div class="fg">
             <label>Status</label>
@@ -568,7 +579,7 @@ function previewAnnouncement(item) {
   if (item.videos && item.videos.length) {
     html += '<div style="font-weight:600;margin-bottom:6px;">Videos</div><div style="display:flex;flex-direction:column;gap:10px;">';
     item.videos.forEach(vid => {
-      html += `<div><div style="font-size:12px;margin-bottom:4px;">${vid.title}</div><video controls style="width:100%;max-height:260px;border-radius:6px;" src="${vid.url}"></video></div>`;
+      html += `<div><div style="font-size:12px;margin-bottom:4px;">${vid.title}</div><video controls ${vid.thumbnail_url ? `poster="${vid.thumbnail_url}"` : ''} style="width:100%;max-height:260px;border-radius:6px;" src="${vid.url}"></video></div>`;
     });
     html += '</div>';
   }
