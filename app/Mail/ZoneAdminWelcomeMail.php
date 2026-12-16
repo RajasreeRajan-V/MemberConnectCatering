@@ -38,7 +38,7 @@ class ZoneAdminWelcomeMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '🔑 ServeNet Zone Admin Account Created',
+            subject: '🔑 Catero Zone Admin Account Created',
         );
     }
 

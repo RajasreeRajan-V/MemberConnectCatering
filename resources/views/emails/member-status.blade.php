@@ -66,7 +66,7 @@
   {{-- ── HEADER ── --}}
   @if($status === 'approved')
     <div class="header-approved">
-      <h1>🎓 ServeNet</h1>
+      <h1>🎓 Catero</h1>
       <p>Member Association</p>
       <div class="badge">✅ Membership Approved</div>
     </div>
@@ -89,7 +89,7 @@
 
       <p>Dear <b>{{ $memberName }}</b>,</p>
       <p>
-        Your ServeNet membership application for <b>{{ $unitName }}</b> unit
+        Your Catero membership application for <b>{{ $unitName }}</b> unit
         has been reviewed and approved by your Unit Admin.
       </p>
 
@@ -101,7 +101,7 @@
             <span class="step-num">1</span>
           </td>
           <td class="step-text">
-            Log in to the ServeNet app using your registered email and password.
+            Log in to the Catero app using your registered email and password.
           </td>
         </tr>
       </table>
@@ -134,7 +134,7 @@
 
       <p>Dear <b>{{ $memberName }}</b>,</p>
       <p>
-        Thank you for applying for ServeNet membership under
+        Thank you for applying for Catero membership under
         <b>{{ $unitName }}</b> unit. After review, your application
         has not been approved at this time.
       </p>
@@ -168,7 +168,7 @@
   </div>
 
   <div class="footer">
-    &copy; {{ date('Y') }} ServeNet — Member Association
+    &copy; {{ date('Y') }} Catero — Member Association
   </div>
 
 </div>

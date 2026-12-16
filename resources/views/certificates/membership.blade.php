@@ -114,7 +114,7 @@
         @if($logo)
             <img src="{{ $logo }}">
         @else
-            <div class="logo-text">ServeNet</div>
+            <div class="logo-text">Catero</div>
         @endif
     </div>
 
@@ -170,7 +170,7 @@
 
     <div class="seal">
         <div class="seal-in">
-            <div class="seal-t1">ServeNet</div>
+            <div class="seal-t1">Catero</div>
             <div class="seal-yr">{{ $joined->format('Y') }}</div>
             <div class="seal-t2">MEMBER</div>
         </div>

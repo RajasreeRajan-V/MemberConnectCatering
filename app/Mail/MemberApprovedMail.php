@@ -32,7 +32,7 @@ class MemberApprovedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '🎉 Your ServeNet Membership has been Approved!',
+            subject: '🎉 Your Catero Membership has been Approved!',
         );
     }
 

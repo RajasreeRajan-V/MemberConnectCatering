@@ -117,7 +117,7 @@ class DashboardController extends Controller
                 'joined_date'         => $joinedDate,
                 'welcome_message'     => [
                     'show'          => $profile->membership_id ? '1' : '0',
-                    'title'         => 'Welcome to ' . config('app.name', 'ServeNet') . '!',
+                    'title'         => 'Welcome to ' . config('app.name', 'Catero') . '!',
                     'name'          => $user->name,
                     'membership_id' => (string) ($profile->membership_id ?? ''),
                     'joined_date'   => $joinedDate,

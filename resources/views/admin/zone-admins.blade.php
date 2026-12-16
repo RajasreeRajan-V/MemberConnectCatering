@@ -96,7 +96,7 @@
         </div>
         <div class="fg">
           <label>Email *</label>
-          <input type="email" name="email" value="{{ old('email') }}" required placeholder="zoneadmin@servenet.com">
+          <input type="email" name="email" value="{{ old('email') }}" required placeholder="zoneadmin@catero.com">
         </div>
         <div class="fg">
           <label>Phone (10 digits) *</label>

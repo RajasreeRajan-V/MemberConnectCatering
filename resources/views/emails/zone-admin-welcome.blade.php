@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>ServeNet Zone Admin Account Created</title>
+    <title>Catero Zone Admin Account Created</title>
 </head>
 <body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial, sans-serif;">
     <table width="100%" cellpadding="0" cellspacing="0" style="padding:30px 0;">
@@ -13,7 +13,7 @@
                     <tr>
                         <td style="background:#10b981;padding:20px 28px;">
                             <span style="color:#ffffff;font-size:18px;font-weight:700;">
-                                ServeNet — Zone Admin Account
+                                Catero — Zone Admin Account
                             </span>
                         </td>
                     </tr>
@@ -26,7 +26,7 @@
                                 A Zone Admin account has been created for you to manage
                                 <b>{{ $zoneName }}</b> under <b>{{ $meghalaName }}</b> Meghala
                                 @if($districtName) ({{ $districtName }} district) @endif
-                                on the ServeNet platform.
+                                on the Catero platform.
                             </p>
 
                             <table width="100%" cellpadding="0" cellspacing="0"
@@ -63,7 +63,7 @@
                     <tr>
                         <td style="padding:16px 28px;background:#f9fafb;
                                    font-size:11px;color:#9ca3af;text-align:center;">
-                            ServeNet — Member Association
+                            Catero — Member Association
                         </td>
                     </tr>
                 </table>

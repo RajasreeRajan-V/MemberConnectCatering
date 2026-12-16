@@ -1034,10 +1034,10 @@ public function certificateInfo()
     return ApiResponse::success(
         [
             'membership_id'   => $profile->membership_id,
-            'message'         => 'Successfully! Now you are a ServeNet member.',
+            'message'         => 'Successfully! Now you are a Catero member.',
             'certificate_url' => asset('storage/' . $relative),
         ],
-        'Congratulations! You are now a ServeNet member.'
+        'Congratulations! You are now a Catero member.'
     );
 }
 
