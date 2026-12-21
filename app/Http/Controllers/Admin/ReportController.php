@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\MemberProfile;
 use App\Models\District;
 use App\Models\Unit;
+use App\Models\Zone;
 use App\Models\State;
 use App\Models\Payment;
 use App\Models\FundraisingCampaign;
 use App\Models\Committee;
 use App\Models\OtherFee;
 use App\Models\Scheme;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
@@ -34,6 +36,7 @@ class ReportController extends Controller
             'units'      => State::fixed()
                 ? Unit::whereHas('district', fn($d) => $d->where('state_id', State::fixed()->id))->get()
                 : Unit::all(),
+            'zones'      => Zone::where('is_active', true)->orderBy('name')->get(['id', 'unit_id', 'name']),
 
             // ── member counts ──
             'totalMembers'    => MemberProfile::count(),
@@ -98,16 +101,14 @@ class ReportController extends Controller
         ]);
     }
 
-    // ─────────────────────────────────
-    // AJAX PREVIEW (member reports only)
-    // ─────────────────────────────────
-    public function preview(Request $request)
+    private function applyMemberFilters(Request $request)
     {
-        $query = MemberProfile::with(['user', 'unit', 'district', 'state']);
+        $query = MemberProfile::with(['user', 'unit', 'zone', 'district', 'state']);
 
         if ($request->filled('state_id'))        $query->where('state_id', $request->state_id);
         if ($request->filled('district_id'))     $query->where('district_id', $request->district_id);
         if ($request->filled('unit_id'))         $query->where('unit_id', $request->unit_id);
+        if ($request->filled('zone_id'))         $query->where('zone_id', $request->zone_id);
         if ($request->filled('status'))          $query->where('status', $request->status);
         if ($request->filled('membership_type')) $query->where('membership_type', $request->membership_type);
         if ($request->filled('month'))           $query->whereMonth('created_at', $request->month);
@@ -115,23 +116,54 @@ class ReportController extends Controller
         if ($request->filled('date_from'))       $query->whereDate('created_at', '>=', $request->date_from);
         if ($request->filled('date_to'))         $query->whereDate('created_at', '<=', $request->date_to);
 
-        $members = $query->latest()->get();
+        // Age filters (pension-related)
+        if ($request->filled('age_min')) {
+            $maxDob = Carbon::today()->subYears((int) $request->age_min)->toDateString();
+            $query->whereNotNull('dob')->whereDate('dob', '<=', $maxDob);
+        }
+        if ($request->filled('age_max')) {
+            $minDob = Carbon::today()->subYears((int) $request->age_max + 1)->addDay()->toDateString();
+            $query->whereNotNull('dob')->whereDate('dob', '>=', $minDob);
+        }
+
+        // Date of Joining filters
+        if ($request->filled('joined_from')) {
+            $query->whereNotNull('joined_date')->whereDate('joined_date', '>=', $request->joined_from);
+        }
+        if ($request->filled('joined_to')) {
+            $query->whereNotNull('joined_date')->whereDate('joined_date', '<=', $request->joined_to);
+        }
+
+        return $query;
+    }
+
+    // ─────────────────────────────────
+    // AJAX PREVIEW (member reports only)
+    // ─────────────────────────────────
+    public function preview(Request $request)
+    {
+        $members = $this->applyMemberFilters($request)->latest()->get();
 
         return response()->json([
             'count'   => $members->count(),
             'members' => $members->map(fn($m) => [
-                'name'            => $m->user->name,
-                'email'           => $m->user->email,
-                'phone'           => $m->user->phone,
-                'organization'    => $m->organization,
-                'unit'            => $m->unit->name,
-                'district'        => $m->district->name,
-                'state'           => $m->state->name,
-                'membership_type' => $m->membership_type,
-                'membership_id'   => $m->membership_id ?? '—',
-                'status'          => $m->status,
-                'registered_on'   => $m->created_at->format('d M Y'),
-                'profile_image'   => $m->photo ? asset('storage/' . $m->photo) : null,
+                'name'             => $m->user->name ?? '—',
+                'email'            => $m->user->email ?? '',
+                'phone'            => $m->user->phone ?? '',
+                'dob'              => $m->dob ? Carbon::parse($m->dob)->format('d M Y') : '—',
+                'age'              => $m->dob ? Carbon::parse($m->dob)->age : null,
+                'joined_date'      => $m->joined_date ? Carbon::parse($m->joined_date)->format('d M Y') : '—',
+                'years_of_service' => $m->joined_date ? Carbon::parse($m->joined_date)->diffInYears(Carbon::today()) : null,
+                'organization'     => $m->organization,
+                'unit'             => $m->unit->name ?? '—',
+                'zone'             => $m->zone->name ?? '—',
+                'district'         => $m->district->name ?? '—',
+                'state'            => $m->state->name ?? '—',
+                'membership_type'  => $m->membership_type,
+                'membership_id'    => $m->membership_id ?? '—',
+                'status'           => $m->status,
+                'registered_on'    => $m->created_at->format('d M Y'),
+                'profile_image'    => $m->photo ? url('/media/' . ltrim($m->photo, '/')) : null,
             ]),
         ]);
     }
@@ -141,58 +173,51 @@ class ReportController extends Controller
     // ─────────────────────────────────
     public function download(Request $request)
     {
-        $query = MemberProfile::with(['user', 'unit', 'district', 'state']);
-
-        if ($request->filled('status'))          $query->where('status', $request->status);
-        if ($request->filled('membership_type')) $query->where('membership_type', $request->membership_type);
-        if ($request->filled('district_id'))     $query->where('district_id', $request->district_id);
-        if ($request->filled('unit_id'))         $query->where('unit_id', $request->unit_id);
-        if ($request->filled('state_id'))        $query->where('state_id', $request->state_id);
-        if ($request->filled('month'))           $query->whereMonth('created_at', $request->month);
-        if ($request->filled('year'))            $query->whereYear('created_at', $request->year);
-        if ($request->filled('date_from'))       $query->whereDate('created_at', '>=', $request->date_from);
-        if ($request->filled('date_to'))         $query->whereDate('created_at', '<=', $request->date_to);
-
-        $members  = $query->latest()->get();
-        $filename = 'eca_members_report_' . now()->format('d_M_Y') . '.csv';
+        $members  = $this->applyMemberFilters($request)->latest()->get();
+        $filename = 'catero_members_report_' . now()->format('d_M_Y') . '.csv';
 
         $headers = [
             'Content-Type'        => 'text/csv',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
 
-                $showState = !State::fixed(); // hide the State column when Kerala is fixed
+        $showState = !State::fixed(); // hide the State column when Kerala is fixed
 
         $callback = function () use ($members, $showState) {
             $file = fopen('php://output', 'w');
 
             $header = [
-                'S.No', 'Name', 'Email', 'Phone',
-                'Organization', 'Designation', 'Experience',
-                'Membership Type', 'Membership ID',
-                'Status', 'Unit', 'District',
+                'S.No', 'Name', 'Email', 'Phone', 'DOB', 'Age',
+                'Organization', 'Membership Type', 'Membership ID',
+                'Status', 'Zone', 'Meghala', 'District',
             ];
             if ($showState) $header[] = 'State';
-            array_push($header, 'Joined Date', 'Expiry Date', 'Registered On');
+            array_push($header, 'Joined Date', 'Years Since Joining', 'Expiry Date', 'Registered On');
             fputcsv($file, $header);
 
             foreach ($members as $i => $m) {
+                $dobFormatted = $m->dob ? Carbon::parse($m->dob)->format('d M Y') : '—';
+                $age = $m->dob ? Carbon::parse($m->dob)->age : '—';
+                $joinedFormatted = $m->joined_date ? Carbon::parse($m->joined_date)->format('d M Y') : '—';
+                $serviceYears = $m->joined_date ? Carbon::parse($m->joined_date)->diffInYears(Carbon::today()) . ' yrs' : '—';
+
                 $row = [
                     $i + 1,
-                    $m->user->name,
-                    $m->user->email,
-                    $m->user->phone,
+                    $m->user->name ?? '—',
+                    $m->user->email ?? '',
+                    $m->user->phone ?? '',
+                    $dobFormatted,
+                    $age,
                     $m->organization,
-                    $m->designation,
-                    $m->experience . ' yrs',
                     $m->membership_type,
                     $m->membership_id ?? '—',
                     $m->status,
-                    $m->unit->name,
-                    $m->district->name,
+                    $m->zone->name ?? '—',
+                    $m->unit->name ?? '—',
+                    $m->district->name ?? '—',
                 ];
-                if ($showState) $row[] = $m->state->name;
-                array_push($row, $m->joined_date ?? '—', $m->expiry_date ?? '—', $m->created_at->format('d M Y'));
+                if ($showState) $row[] = $m->state->name ?? '—';
+                array_push($row, $joinedFormatted, $serviceYears, $m->expiry_date ?? '—', $m->created_at->format('d M Y'));
                 fputcsv($file, $row);
             }
 

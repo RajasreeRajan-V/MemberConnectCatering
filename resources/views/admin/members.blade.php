@@ -47,8 +47,12 @@
         @endforeach
       </select>
 
+      <input type="text" name="search" value="{{ $search ?? '' }}"
+             placeholder="Search by Member ID, Email, Name or Phone..."
+             style="padding:5px 12px;font-size:12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text);min-width:260px;">
+
       <button type="submit" class="btn bp bsm">
-        <i class="fas fa-filter"></i>Filter
+        <i class="fas fa-search"></i>Search
       </button>
       <a href="{{ route('admin.members') }}" class="btn bo bsm">
         <i class="fas fa-times"></i>Clear

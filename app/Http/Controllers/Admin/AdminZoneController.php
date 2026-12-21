@@ -58,10 +58,12 @@ class AdminZoneController extends Controller
             return back()->withErrors(['name' => 'A zone with this name already exists in the selected Meghala.'])->withInput();
         }
 
+        $unit = Unit::findOrFail($request->unit_id);
+
         Zone::create([
-            'unit_id'     => $request->unit_id,
+            'unit_id'     => $unit->id,
             'name'        => trim($request->name),
-            'code'        => $request->code ? trim($request->code) : null,
+            'code'        => Zone::generateCode($unit, trim($request->name), $request->code),
             'description' => $request->description,
             'is_active'   => $request->boolean('is_active', true),
             'created_by'  => Auth::id(),

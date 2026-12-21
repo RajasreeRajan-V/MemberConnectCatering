@@ -18,6 +18,9 @@
     <button class="rpt-btn" onclick="showReport('status')" id="btn-status">
       <i class="fas fa-toggle-on"></i> Member by Status
     </button>
+    <button class="rpt-btn" onclick="showReport('pension')" id="btn-pension">
+      <i class="fas fa-user-clock"></i> Pension / Age Report
+    </button>
     <button class="rpt-btn" onclick="showReport('pending')" id="btn-pending">
       <i class="fas fa-clock"></i> Pending Members
     </button>
@@ -89,6 +92,22 @@
           <option value="REJECTED">Rejected</option>
         </select>
       </div>
+      <div class="fg" style="margin:0;min-width:90px;max-width:110px;">
+        <label>Min Age</label>
+        <input type="number" id="loc_age_min" min="18" max="120" placeholder="e.g. 60">
+      </div>
+      <div class="fg" style="margin:0;min-width:90px;max-width:110px;">
+        <label>Max Age</label>
+        <input type="number" id="loc_age_max" min="18" max="120" placeholder="e.g. 80">
+      </div>
+      <div class="fg" style="margin:0;min-width:130px;flex:1;">
+        <label>Joined From</label>
+        <input type="date" id="loc_joined_from">
+      </div>
+      <div class="fg" style="margin:0;min-width:130px;flex:1;">
+        <label>Joined To</label>
+        <input type="date" id="loc_joined_to">
+      </div>
       <div style="display:flex;gap:6px;">
         <button class="btn bp" onclick="loadReport('location')"><i class="fas fa-search"></i> Search</button>
         <button class="btn bo" onclick="resetReport('location')"><i class="fas fa-times"></i></button>
@@ -158,6 +177,102 @@
     <div id="sts_footer" class="rpt-footer" style="display:none;">
       <span style="font-size:11px;color:var(--text-dim);"><i class="fas fa-info-circle"></i> Showing filtered status results</span>
       <button class="btn bp" onclick="downloadReport('status')"><i class="fas fa-download"></i> Download CSV</button>
+    </div>
+  </div>
+</div>
+
+{{-- ── 2B. PENSION / AGE & JOINING DATE REPORT ── --}}
+<div class="rpt-section" id="rpt-pension" style="display:none;">
+  <div class="card">
+    <div class="ch">
+      <div class="ct"><i class="fas fa-user-clock"></i> Pension &amp; Age / Joining Report</div>
+      <span style="font-size:11px;color:var(--text-dim);">Filter members by Age &amp; Date of Joining for pension eligibility</span>
+    </div>
+    <div style="padding:10px 18px;border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <span style="font-size:11px;color:var(--text-dim);font-weight:600;">Quick Presets:</span>
+      <button type="button" class="btn bo" style="padding:4px 10px;font-size:11px;" onclick="applyPensionPreset(60, null, null)">Age 60+</button>
+      <button type="button" class="btn bo" style="padding:4px 10px;font-size:11px;" onclick="applyPensionPreset(55, null, null)">Age 55+</button>
+      <button type="button" class="btn bo" style="padding:4px 10px;font-size:11px;" onclick="applyPensionPreset(null, null, 5)">Joined 5+ Yrs Ago</button>
+      <button type="button" class="btn bo" style="padding:4px 10px;font-size:11px;" onclick="applyPensionPreset(60, null, 5)">Age 60+ &amp; 5+ Yrs Joined</button>
+    </div>
+    <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+      @unless($fixedState)
+      <div class="fg" style="margin:0;min-width:130px;flex:1;">
+        <label>State</label>
+        <select id="pns_state" onchange="cascadeDistricts('pns_state','pns_district','pns_unit')">
+          <option value="">All States</option>
+          @foreach($states as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
+        </select>
+      </div>
+      @endunless
+      <div class="fg" style="margin:0;min-width:130px;flex:1;">
+        <label>District</label>
+        <select id="pns_district" onchange="cascadeUnits('pns_district','pns_unit')">
+          <option value="">All Districts</option>
+          @foreach($districts as $d)<option value="{{ $d->id }}" data-state="{{ $d->state_id }}">{{ $d->name }}</option>@endforeach
+        </select>
+      </div>
+      <div class="fg" style="margin:0;min-width:130px;flex:1;">
+        <label>Meghala</label>
+        <select id="pns_unit" onchange="cascadeZones('pns_unit','pns_zone')">
+          <option value="">All Meghala</option>
+          @foreach($units as $u)<option value="{{ $u->id }}" data-district="{{ $u->district_id }}">{{ $u->name }}</option>@endforeach
+        </select>
+      </div>
+      <div class="fg" style="margin:0;min-width:130px;flex:1;">
+        <label>Zone</label>
+        <select id="pns_zone">
+          <option value="">All Zones</option>
+          @foreach($zones as $z)<option value="{{ $z->id }}" data-unit="{{ $z->unit_id }}">{{ $z->name }}</option>@endforeach
+        </select>
+      </div>
+      <div class="fg" style="margin:0;min-width:110px;flex:1;">
+        <label>Status</label>
+        <select id="pns_status">
+          <option value="">All</option>
+          <option value="APPROVED">Approved</option>
+          <option value="ACTIVE">Active</option>
+          <option value="PENDING">Pending</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+      </div>
+      <div class="fg" style="margin:0;min-width:130px;flex:1;">
+        <label>Age Above</label>
+        <select id="pns_age_group" onchange="if(this.value){document.getElementById('pns_age_min').value=this.value;document.getElementById('pns_age_max').value='';}else{document.getElementById('pns_age_min').value='';}">
+          <option value="">All Ages</option>
+          <option value="20">Above 20 (20+)</option>
+          <option value="30">Above 30 (30+)</option>
+          <option value="40">Above 40 (40+)</option>
+          <option value="50">Above 50 (50+)</option>
+          <option value="60">Above 60 (60+)</option>
+        </select>
+      </div>
+      <div class="fg" style="margin:0;min-width:90px;max-width:110px;">
+        <label>Min Age</label>
+        <input type="number" id="pns_age_min" min="18" max="120" placeholder="60" oninput="document.getElementById('pns_age_group').value=''">
+      </div>
+      <div class="fg" style="margin:0;min-width:90px;max-width:110px;">
+        <label>Max Age</label>
+        <input type="number" id="pns_age_max" min="18" max="120" placeholder="90">
+      </div>
+      <div class="fg" style="margin:0;min-width:130px;flex:1;">
+        <label>Joined From</label>
+        <input type="date" id="pns_joined_from">
+      </div>
+      <div class="fg" style="margin:0;min-width:130px;flex:1;">
+        <label>Joined To</label>
+        <input type="date" id="pns_joined_to">
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn bp" onclick="loadReport('pension')"><i class="fas fa-search"></i> Search</button>
+        <button class="btn bo" onclick="resetReport('pension')"><i class="fas fa-times"></i></button>
+      </div>
+    </div>
+    <div id="pns_stats" class="rpt-stats" style="display:none;"></div>
+    <div id="pns_body" class="rpt-body">@include('admin.partials.report-initial')</div>
+    <div id="pns_footer" class="rpt-footer" style="display:none;">
+      <span style="font-size:11px;color:var(--text-dim);"><i class="fas fa-info-circle"></i> Showing filtered pension/age results</span>
+      <button class="btn bp" onclick="downloadReport('pension')"><i class="fas fa-download"></i> Download CSV</button>
     </div>
   </div>
 </div>
@@ -763,6 +878,7 @@ new Chart(document.getElementById('monthlyMiniChart'), {
 // ── ALL FILTER DATA ──
 const allDistricts = @json($districts->map(fn($d)=>['id'=>$d->id,'name'=>$d->name,'state_id'=>$d->state_id]));
 const allUnits     = @json($units->map(fn($u)=>['id'=>$u->id,'name'=>$u->name,'district_id'=>$u->district_id]));
+const allZones     = @json($zones->map(fn($z)=>['id'=>$z->id,'name'=>$z->name,'unit_id'=>$z->unit_id]));
 
 // ── SHOW/HIDE REPORT SECTION ──
 function showReport(name) {
@@ -795,15 +911,41 @@ function cascadeUnits(distId, unitId) {
     .forEach(u => us.innerHTML += `<option value="${u.id}">${u.name}</option>`);
 }
 
+function cascadeZones(unitId, zoneId) {
+  if (!zoneId || !document.getElementById(zoneId)) return;
+  const unitVal = document.getElementById(unitId).value;
+  const zs = document.getElementById(zoneId);
+  zs.innerHTML = '<option value="">All Zones</option>';
+  (unitVal ? allZones.filter(z=>z.unit_id==unitVal) : allZones)
+    .forEach(z => zs.innerHTML += `<option value="${z.id}">${z.name}</option>`);
+}
+
 // ── REPORT CONFIG (only member-based reports with filters/search) ──
 const reportConfig = {
   location:   { prefix:'loc',  fixedStatus: null },
   status:     { prefix:'sts',  fixedStatus: null },
+  pension:    { prefix:'pns',  fixedStatus: null },
   pending:    { prefix:'pen',  fixedStatus: 'PENDING' },
   unit:       { prefix:'unit', fixedStatus: null },
   district:   { prefix:'dist', fixedStatus: null },
   monthly:    { prefix:'mon',  fixedStatus: null },
 };
+
+function applyPensionPreset(minAge, maxAge, yearsJoined) {
+  const ageGrp = document.getElementById('pns_age_group');
+  if (ageGrp) ageGrp.value = (minAge && !maxAge && [20,30,40,50,60].includes(minAge)) ? String(minAge) : '';
+  document.getElementById('pns_age_min').value = minAge ?? '';
+  document.getElementById('pns_age_max').value = maxAge ?? '';
+  document.getElementById('pns_joined_from').value = '';
+  if (yearsJoined) {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - yearsJoined);
+    document.getElementById('pns_joined_to').value = d.toISOString().slice(0, 10);
+  } else {
+    document.getElementById('pns_joined_to').value = '';
+  }
+  loadReport('pension');
+}
 
 // get() returns '' when an element is hidden/missing (e.g. State when Kerala is fixed),
 // so no state filter is sent in that case.
@@ -813,8 +955,9 @@ function getReportFilters(name) {
   const f = {};
   if (cfg.fixedStatus) f.status = cfg.fixedStatus;
 
-  if (name === 'location')   { f.state_id=get('loc_state'); f.district_id=get('loc_district'); f.unit_id=get('loc_unit'); f.status=f.status||get('loc_status'); }
+  if (name === 'location')   { f.state_id=get('loc_state'); f.district_id=get('loc_district'); f.unit_id=get('loc_unit'); f.status=f.status||get('loc_status'); f.age_min=get('loc_age_min'); f.age_max=get('loc_age_max'); f.joined_from=get('loc_joined_from'); f.joined_to=get('loc_joined_to'); }
   if (name === 'status')     { f.status=get('sts_status'); f.date_from=get('sts_from'); f.date_to=get('sts_to'); }
+  if (name === 'pension')    { f.state_id=get('pns_state'); f.district_id=get('pns_district'); f.unit_id=get('pns_unit'); f.zone_id=get('pns_zone'); f.status=get('pns_status'); f.age_min=get('pns_age_min'); f.age_max=get('pns_age_max'); f.joined_from=get('pns_joined_from'); f.joined_to=get('pns_joined_to'); }
   if (name === 'pending')    { f.state_id=get('pen_state'); f.district_id=get('pen_district'); f.unit_id=get('pen_unit'); f.membership_type=get('pen_type'); }
   if (name === 'unit')       { f.state_id=get('unit_state'); f.district_id=get('unit_district'); f.unit_id=get('unit_unit'); f.status=get('unit_status'); }
   if (name === 'district')   { f.state_id=get('dist_state'); f.district_id=get('dist_district'); f.status=get('dist_status'); }
@@ -853,6 +996,37 @@ function loadReport(name) {
         return;
       }
 
+      const formatFilterChip = (k, v) => {
+        const labels = {
+          state_id: 'State',
+          district_id: 'District',
+          unit_id: 'Meghala',
+          zone_id: 'Zone',
+          status: 'Status',
+          membership_type: 'Membership',
+          age_min: 'Min Age',
+          age_max: 'Max Age',
+          joined_from: 'Joined From',
+          joined_to: 'Joined To',
+          date_from: 'From Date',
+          date_to: 'To Date',
+          month: 'Month',
+          year: 'Year',
+        };
+        let displayVal = v;
+        if (k === 'district_id') {
+          const d = allDistricts.find(x => String(x.id) === String(v));
+          if (d) displayVal = d.name;
+        } else if (k === 'unit_id') {
+          const u = allUnits.find(x => String(x.id) === String(v));
+          if (u) displayVal = u.name;
+        } else if (k === 'zone_id') {
+          const z = allZones.find(x => String(x.id) === String(v));
+          if (z) displayVal = z.name;
+        }
+        return `${labels[k] || k.replace(/_/g, ' ')}: ${displayVal}`;
+      };
+
       // Stats bar
       sEl.style.display = 'flex';
       sEl.innerHTML = `
@@ -861,7 +1035,7 @@ function loadReport(name) {
           Found <b style="color:var(--accent);font-size:14px;">${data.count}</b> members
         </span>
         <div style="flex:1;display:flex;gap:5px;flex-wrap:wrap;">
-          ${Object.entries(f).filter(([,v])=>v).map(([k,v])=>`<span style="background:rgba(79,142,247,0.12);color:var(--accent);border:1px solid rgba(79,142,247,0.2);border-radius:20px;padding:2px 10px;font-size:10px;font-weight:600;">${k.replace('_',' ')}: ${v}</span>`).join('')}
+          ${Object.entries(f).filter(([,v])=>v).map(([k,v])=>`<span style="background:rgba(79,142,247,0.12);color:var(--accent);border:1px solid rgba(79,142,247,0.2);border-radius:20px;padding:2px 10px;font-size:10px;font-weight:600;">${formatFilterChip(k, v)}</span>`).join('')}
         </div>`;
 
       fEl.style.display = 'flex';
@@ -880,10 +1054,13 @@ function loadReport(name) {
                 <th>Member</th>
                 <th>Phone</th>
                 <th class="hide-mobile">Organization</th>
-                ${showUnit ? '<th>Unit</th>' : ''}
+                ${showUnit ? '<th>Meghala</th>' : ''}
+                <th>Zone</th>
                 <th>District</th>
                 ${SHOW_STATE ? '<th class="hide-mobile">State</th>' : ''}
                 <th>Membership</th>
+                <th>Age</th>
+                <th>Joined Date</th>
                 <th>Status</th>
                 <th>Registered</th>
               </tr>
@@ -909,9 +1086,12 @@ function loadReport(name) {
                   <td style="color:var(--text-dim)">${m.phone}</td>
                   <td class="hide-mobile" style="color:var(--text-dim)">${m.organization??'—'}</td>
                   ${showUnit ? `<td><span class="utag">${m.unit}</span></td>` : ''}
+                  <td style="color:var(--text-dim)">${m.zone??'—'}</td>
                   <td style="color:var(--text-dim)">${m.district}</td>
                   ${SHOW_STATE ? `<td class="hide-mobile" style="color:var(--text-dim)">${m.state}</td>` : ''}
                   <td><span class="badge ${m.membership_type==='LIFE'?'bli':'ban'}">${m.membership_type}</span></td>
+                  <td style="color:var(--text-dim)">${m.age !== null && m.age !== undefined ? m.age + ' yrs' : '—'}</td>
+                  <td style="color:var(--text-dim)">${m.joined_date ?? '—'}</td>
                   <td><span style="background:${sc[m.status]??'rgba(255,255,255,0.05)'};color:${tc[m.status]??'var(--text-dim)'};padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;">${m.status}</span></td>
                   <td style="color:var(--text-dim)">${m.registered_on}</td>
                 </tr>`).join('')}

@@ -149,16 +149,7 @@ class MemberPartnerController extends Controller
 
     private function generatePartnerId(MemberProfile $profile): string
     {
-        if (empty($profile->membership_id)) {
-            return '';
-        }
-
-        $seq = str_pad((string) ($profile->partners()->count() + 1), 2, '0', STR_PAD_LEFT);
-        if (preg_match('/_M\d+$/i', $profile->membership_id)) {
-            return preg_replace('/_M\d+$/i', '_P' . $seq, $profile->membership_id);
-        }
-
-        return $profile->membership_id . '/P' . $seq;
+        return app(\App\Services\MembershipService::class)->generatePartnerId($profile);
     }
 
     private function formatPartner(MemberPartner $p, float $defaultFee): array

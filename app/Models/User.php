@@ -141,4 +141,35 @@ public function memberProfile()
     return $this->hasOne(MemberProfile::class, 'user_id');
 }
 
+    /**
+     * Free email/phone held by any soft-deleted user row so deleted accounts can be re-registered.
+     */
+    public static function releaseTrashedCredentials(?string $email, ?string $phone): void
+    {
+        $trashed = static::onlyTrashed()
+            ->where(function ($q) use ($email, $phone) {
+                if ($email !== null && $email !== '') {
+                    $q->orWhere('email', $email);
+                }
+                if ($phone !== null && $phone !== '') {
+                    $q->orWhere('phone', $phone);
+                }
+            })
+            ->get();
+
+        foreach ($trashed as $u) {
+            try {
+                $u->forceDelete();
+            } catch (\Throwable $e) {
+                if ($u->email && $email && strcasecmp($u->email, $email) === 0) {
+                    $u->email = 'deleted_' . $u->id . '_' . $u->email;
+                }
+                if ($u->phone && $phone && $u->phone === $phone) {
+                    $u->phone = 'del_' . $u->id;
+                }
+                $u->save();
+            }
+        }
+    }
+
 }

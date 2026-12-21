@@ -380,6 +380,20 @@ class DistrictAdminController extends Controller
 
         if ($request->filled('status'))  $query->where('status', $request->status);
         if ($request->filled('unit_id')) $query->where('unit_id', $request->unit_id);
+        if ($request->filled('search')) {
+            $term = trim((string) $request->search);
+            $query->where(function ($q) use ($term) {
+                $q->where('membership_id', 'like', "%{$term}%")
+                  ->orWhereHas('user', function ($uq) use ($term) {
+                      $uq->where('email', 'like', "%{$term}%")
+                         ->orWhere('name', 'like', "%{$term}%")
+                         ->orWhere('phone', 'like', "%{$term}%");
+                  });
+                if (ctype_digit($term)) {
+                    $q->orWhere('id', (int) $term);
+                }
+            });
+        }
 
         $units = Unit::where('district_id', $districtId)->orderBy('name')->get();
         $zones = \App\Models\Zone::with('unit')
@@ -389,11 +403,12 @@ class DistrictAdminController extends Controller
             ->get();
 
         return view('district-admin.members', [
-            'members' => $query->latest()->paginate(20),
+            'members' => $query->latest()->paginate(20)->withQueryString(),
             'units'   => $units,
             'zones'   => $zones,
             'status'  => $request->status,
             'unit_id' => $request->unit_id,
+            'search'  => $request->search,
         ]);
     }
 
@@ -404,8 +419,8 @@ class DistrictAdminController extends Controller
 
         $request->validate([
             'name'     => ['required', 'string', 'max:100', 'regex:/^[A-Za-z]+(?:[\s\'\-][A-Za-z]+)*$/'],
-            'email'    => ['nullable', 'email:rfc,dns', 'max:150', 'unique:users,email'],
-            'phone'    => ['required', 'digits:10', 'regex:/^[6-9][0-9]{9}$/', 'unique:users,phone'],
+            'email'    => ['nullable', 'email:rfc,dns', 'max:150', Rule::unique('users', 'email')->whereNull('deleted_at')],
+            'phone'    => ['required', 'digits:10', 'regex:/^[6-9][0-9]{9}$/', Rule::unique('users', 'phone')->whereNull('deleted_at')],
             'dob'      => ['required', 'date', 'before:today', new MinimumAge(18)],
             'organization' => 'required|string|max:150',
             'address'      => 'required|string|max:500',
@@ -450,6 +465,8 @@ class DistrictAdminController extends Controller
         // ── Create user + profile + approve, all atomically ──
         try {
             $profile = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $photoPath, $districtId, $district, $email, $isFummaMember) {
+                User::releaseTrashedCredentials($email, $request->phone);
+
                 $user = User::create([
                     'name'      => $request->name,
                     'email'     => $email,
@@ -464,8 +481,9 @@ class DistrictAdminController extends Controller
                     'unit_id'         => $request->unit_id,
                     'zone_id'         => $request->zone_id ?: null,
                     'district_id'     => $districtId,
-                    'state_id'        => State::fixed()?->id ?? $district->state_id,
-                    'status'          => 'PENDING',
+                    'state_id'           => State::fixed()?->id ?? $district->state_id,
+                    'registration_level' => 'district',
+                    'status'             => 'PENDING',
                     'dob'             => $request->dob,
                     'organization'    => $request->organization,
                     'address'         => $request->address,
@@ -797,7 +815,9 @@ class DistrictAdminController extends Controller
 
             try {
                 \Illuminate\Support\Facades\DB::transaction(function () use ($data, $email, $dob, $districtId, $district, $unitModel, $isFummaMember) {
-                    $user = User::create([
+                    User::releaseTrashedCredentials($email, $data['phone']);
+
+                $user = User::create([
                         'name'      => $data['name'],
                         'email'     => $email, // null when left blank
                         'phone'     => $data['phone'],
@@ -810,8 +830,9 @@ class DistrictAdminController extends Controller
                         'user_id'         => $user->id,
                         'unit_id'         => $unitModel->id,
                         'district_id'     => $districtId,
-                        'state_id'        => State::fixed()?->id ?? $district->state_id,
-                        'status'          => 'PENDING',
+                        'state_id'           => State::fixed()?->id ?? $district->state_id,
+                        'registration_level' => 'district',
+                        'status'             => 'PENDING',
                         'dob'             => $dob,
                         'organization'    => $data['organization'],
                         'address'         => $data['address'],

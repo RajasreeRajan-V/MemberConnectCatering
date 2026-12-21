@@ -83,11 +83,26 @@ class UnitAdminController extends Controller
         if (!$this->myZoneId() && $request->filled('zone_id')) {
             $query->where('zone_id', $request->zone_id);
         }
+        if ($request->filled('search')) {
+            $term = trim((string) $request->search);
+            $query->where(function ($q) use ($term) {
+                $q->where('membership_id', 'like', "%{$term}%")
+                  ->orWhereHas('user', function ($uq) use ($term) {
+                      $uq->where('email', 'like', "%{$term}%")
+                         ->orWhere('name', 'like', "%{$term}%")
+                         ->orWhere('phone', 'like', "%{$term}%");
+                  });
+                if (ctype_digit($term)) {
+                    $q->orWhere('id', (int) $term);
+                }
+            });
+        }
 
         return view('unit-admin.members', [
-            'members'          => $query->latest()->paginate(20),
+            'members'          => $query->latest()->paginate(20)->withQueryString(),
             'status'           => $request->status,
             'membership_type'  => $request->membership_type,
+            'search'           => $request->search,
             'myUnit'           => $this->scopedUnit(),
             'zones'            => \App\Models\Zone::where('unit_id', $unitId)->orderBy('name')->get(),
         ]);
@@ -102,9 +117,9 @@ class UnitAdminController extends Controller
                 'email:rfc,dns',
                 'max:150',
                 'regex:/^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/',
-                'unique:users,email',
+                \Illuminate\Validation\Rule::unique('users', 'email')->whereNull('deleted_at'),
             ],
-            'phone'        => 'required|digits:10|unique:users,phone',
+            'phone'        => ['required', 'digits:10', \Illuminate\Validation\Rule::unique('users', 'phone')->whereNull('deleted_at')],
             'dob'          => ['required', 'date', 'before:today', new MinimumAge(18)],
             'organization' => 'required|string',
             'address'      => 'required|string|max:500',
@@ -143,6 +158,8 @@ class UnitAdminController extends Controller
         // ── Create user + profile + approve, all atomically ──
         try {
             $profile = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $unit, $zoneId, $photoPath, $email, $isFummaMember) {
+                \App\Models\User::releaseTrashedCredentials($email, $request->phone);
+
                 $user = \App\Models\User::create([
                     'name'      => $request->name,
                     'email'     => $email,               // null when left blank
@@ -153,12 +170,13 @@ class UnitAdminController extends Controller
                 ]);
 
                 $profile = \App\Models\MemberProfile::create([
-                    'user_id'         => $user->id,
-                    'unit_id'         => $unit->id,
-                    'zone_id'         => $zoneId,
-                    'district_id'     => $unit->district_id,
-                    'state_id'        => \App\Models\State::fixed()?->id ?? $unit->district->state_id,
-                    'status'          => 'PENDING',
+                    'user_id'            => $user->id,
+                    'unit_id'            => $unit->id,
+                    'zone_id'            => $zoneId,
+                    'district_id'        => $unit->district_id,
+                    'state_id'           => \App\Models\State::fixed()?->id ?? $unit->district->state_id,
+                    'registration_level' => $this->isZoneAdmin() ? 'zone' : 'meghala',
+                    'status'             => 'PENDING',
                     'dob'             => $request->dob,
                     'organization'    => $request->organization,
                     'address'         => $request->address,
@@ -893,7 +911,9 @@ class UnitAdminController extends Controller
 
             try {
                 \Illuminate\Support\Facades\DB::transaction(function () use ($data, $email, $dob, $unitId, $districtId, $stateId, $isFummaMember) {
-                    $user = \App\Models\User::create([
+                    \App\Models\User::releaseTrashedCredentials($email, $data['phone']);
+
+                $user = \App\Models\User::create([
                         'name'      => $data['name'],
                         'email'     => $email,   // null when left blank
                         'phone'     => $data['phone'],
@@ -903,12 +923,13 @@ class UnitAdminController extends Controller
                     ]);
 
                     \App\Models\MemberProfile::create([
-                        'user_id'         => $user->id,
-                        'unit_id'         => $unitId,
-                        'zone_id'         => $zoneId,
-                        'district_id'     => $districtId,
-                        'state_id'        => $stateId,
-                        'status'          => 'PENDING',
+                        'user_id'            => $user->id,
+                        'unit_id'            => $unitId,
+                        'zone_id'            => $zoneId,
+                        'district_id'        => $districtId,
+                        'state_id'           => $stateId,
+                        'registration_level' => $this->isZoneAdmin() ? 'zone' : 'meghala',
+                        'status'             => 'PENDING',
                         'dob'             => $dob,
                         'organization'    => $data['organization'],
                         'address'         => $data['address'],

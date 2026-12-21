@@ -30,8 +30,12 @@
           @endforeach
         </select>
       </div>
+      <div class="fg" style="margin:0;flex:2;min-width:200px;">
+        <label>Search</label>
+        <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Member ID, Email, Name or Phone...">
+      </div>
       <div style="display:flex;gap:6px;">
-        <button type="submit" class="btn bp bsm"><i class="fas fa-filter"></i> Filter</button>
+        <button type="submit" class="btn bp bsm"><i class="fas fa-search"></i> Search</button>
         <a href="{{ route('district-admin.members') }}" class="btn bo bsm"><i class="fas fa-times"></i> Clear</a>
       </div>
     </div>

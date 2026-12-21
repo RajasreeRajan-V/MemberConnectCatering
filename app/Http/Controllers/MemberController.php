@@ -45,8 +45,8 @@ class MemberController extends Controller
 
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'name'         => 'required|string|max:255',
-            'email'        => 'required|email|unique:users,email',
-            'phone'        => 'required|digits:10|unique:users,phone',
+            'email'        => ['required', 'email', Rule::unique('users', 'email')->whereNull('deleted_at')],
+            'phone'        => ['required', 'digits:10', Rule::unique('users', 'phone')->whereNull('deleted_at')],
             'dob'          => [
                 'required',
                 'date',
@@ -164,6 +164,8 @@ class MemberController extends Controller
             $request, $fee, $photoPath, $aadhaarDoc, $panchayatDoc, $foodSafetyDoc, $fatafatDoc,
             $memberFeeAmount, $partnerFeeTotal, $totalRegFee, $partnersInput, $zone
         ) {
+            User::releaseTrashedCredentials($request->email, $request->phone);
+
             $user = User::create([
                 'name'      => $request->name,
                 'email'     => $request->email,
@@ -176,7 +178,7 @@ class MemberController extends Controller
             $profile = MemberProfile::create([
                 'user_id'                      => $user->id,
                 'fee_id'                       => $fee?->id,
-                'plan_id'                      => null,
+                // 'plan_id'                      => null,
                 'unit_id'                      => $request->unit_id,
                 'zone_id'                      => $zone?->id,
                 'district_id'                  => $request->district_id,

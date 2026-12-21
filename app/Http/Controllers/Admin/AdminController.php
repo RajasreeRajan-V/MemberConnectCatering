@@ -877,9 +877,23 @@ public function storeUnit(Request $request)
     if ($request->filled('membership_type')) {
         $query->where('membership_type', $request->membership_type);
     }
+    if ($request->filled('search')) {
+        $term = trim((string) $request->search);
+        $query->where(function ($q) use ($term) {
+            $q->where('membership_id', 'like', "%{$term}%")
+              ->orWhereHas('user', function ($uq) use ($term) {
+                  $uq->where('email', 'like', "%{$term}%")
+                     ->orWhere('name', 'like', "%{$term}%")
+                     ->orWhere('phone', 'like', "%{$term}%");
+              });
+            if (ctype_digit($term)) {
+                $q->orWhere('id', (int) $term);
+            }
+        });
+    }
 
     return view('admin.members', [
-        'members' => $query->latest()->paginate(20),
+        'members' => $query->latest()->paginate(20)->withQueryString(),
         'districts' => $fixed
             ? District::where('state_id', $fixed->id)->orderBy('name')->get()
             : District::orderBy('name')->get(),
@@ -890,6 +904,7 @@ public function storeUnit(Request $request)
         'status' => $request->status,
         'district_id' => $request->district_id,
         'membership_type' => $request->membership_type,
+        'search' => $request->search,
     ]);
 }
 
@@ -912,13 +927,13 @@ if ($fixed = State::fixed()) {
                 'email:rfc,dns',
                 'max:150',
                 'regex:/^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/',
-                'unique:users,email',
+                \Illuminate\Validation\Rule::unique('users', 'email')->whereNull('deleted_at'),
             ],
             'phone'        => [
                 'required',
                 'digits:10',
                 'regex:/^[6-9][0-9]{9}$/',
-                'unique:users,phone'
+                \Illuminate\Validation\Rule::unique('users', 'phone')->whereNull('deleted_at'),
             ],
             'dob'          => ['required', 'date', 'before:today', new MinimumAge(18)],
             'organization' => 'required|string|max:150',
@@ -982,6 +997,8 @@ if ($fixed = State::fixed()) {
         // ── Create user + profile + approve, all atomically ──
         try {
             $profile = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $photoPath, $email, $isFummaMember) {
+                User::releaseTrashedCredentials($email, $request->phone);
+
                 $user = User::create([
                     'name'      => $request->name,
                     'email'     => $email,
@@ -996,8 +1013,9 @@ if ($fixed = State::fixed()) {
                     'unit_id'         => $request->unit_id,
                     'zone_id'         => $request->zone_id ?: null,
                     'district_id'     => $request->district_id,
-                    'state_id'        => $request->state_id,
-                    'status'          => 'PENDING',
+                    'state_id'           => $request->state_id,
+                    'registration_level' => 'admin',
+                    'status'             => 'PENDING',
                     'dob'             => $request->dob,
                     'organization'    => $request->organization,
                     'address'         => $request->address,
@@ -1867,7 +1885,9 @@ public function downloadTemplate()
 
             try {
                 \Illuminate\Support\Facades\DB::transaction(function () use ($data, $email, $dob, $stateModel, $districtModel, $unitModel, $isFummaMember) {
-                    $user = User::create([
+                    User::releaseTrashedCredentials($email, $data['phone']);
+
+                $user = User::create([
                         'name'      => $data['name'],
                         'email'     => $email, // null when left blank
                         'phone'     => $data['phone'],
@@ -1880,8 +1900,9 @@ public function downloadTemplate()
                         'user_id'         => $user->id,
                         'unit_id'         => $unitModel->id,
                         'district_id'     => $districtModel->id,
-                        'state_id'        => $stateModel->id,
-                        'status'          => 'PENDING',
+                        'state_id'           => $stateModel->id,
+                        'registration_level' => 'admin',
+                        'status'             => 'PENDING',
                         'dob'             => $dob,
                         'organization'    => $data['shop_name'],
                         'address'         => $data['address'],
