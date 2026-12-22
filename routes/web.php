@@ -22,6 +22,8 @@ use App\Http\Controllers\DistrictAdmin\DistrictAdminReportController;
 use App\Http\Controllers\Admin\AnnouncementManagementController;
 use App\Http\Controllers\Admin\AdvertisementManagementController;
 use App\Http\Controllers\Admin\RegistrationFeeController;
+use App\Http\Controllers\Admin\BalanceSheetController;
+use App\Http\Controllers\Admin\AuditReportController;
 
 Route::get('/storage/{path}', function (string $path) {
     $base = realpath(storage_path('app/public'));
@@ -271,6 +273,23 @@ Route::post('/expenses', [AdminController::class, 'storeExpense'])->name('expens
 Route::post('/expenses/update', [AdminController::class, 'updateExpense'])->name('expenses.update');
 Route::delete('/expenses', [AdminController::class, 'deleteExpense'])->name('expenses.delete');
 Route::get('/expenses/{id}/detail', [AdminController::class, 'expenseDetail'])->name('expenses.detail');
+
+        // ── BALANCE SHEET ──
+        Route::get('/balance-sheet', [BalanceSheetController::class, 'index'])->name('balance-sheet');
+        Route::post('/balance-sheet/sync', [BalanceSheetController::class, 'sync'])->name('balance-sheet.sync');
+        Route::get('/balance-sheet/overall', [BalanceSheetController::class, 'overall'])->name('balance-sheet.overall');
+        Route::get('/balance-sheet/unit/{unit}', [BalanceSheetController::class, 'unit'])->name('balance-sheet.unit');
+        Route::post('/balance-sheet/manual', [BalanceSheetController::class, 'storeManual'])->name('balance-sheet.manual.store');
+        Route::post('/balance-sheet/manual/update', [BalanceSheetController::class, 'updateManual'])->name('balance-sheet.manual.update');
+        Route::delete('/balance-sheet/manual', [BalanceSheetController::class, 'deleteManual'])->name('balance-sheet.manual.delete');
+        Route::get('/balance-sheet/export-csv', [BalanceSheetController::class, 'exportCsv'])->name('balance-sheet.export-csv');
+        Route::get('/balance-sheet/export-pdf', [BalanceSheetController::class, 'exportPdf'])->name('balance-sheet.export-pdf');
+
+        // ── AUDIT REPORT ──
+        Route::get('/audit-report', [AuditReportController::class, 'index'])->name('audit-report');
+        Route::get('/audit-report/unit/{unit}', [AuditReportController::class, 'unit'])->name('audit-report.unit');
+        Route::get('/audit-report/export-csv', [AuditReportController::class, 'exportCsv'])->name('audit-report.export-csv');
+        Route::get('/audit-report/export-pdf', [AuditReportController::class, 'exportPdf'])->name('audit-report.export-pdf');
         
         
         

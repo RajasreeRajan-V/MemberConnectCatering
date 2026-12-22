@@ -1135,6 +1135,14 @@
         href="{{ route('admin.reports') }}" onclick="closeSidebar()">
         <i class="fas fa-chart-bar"></i>Reports
       </a>
+      <a class="ni {{ request()->routeIs('admin.balance-sheet*') ? 'active' : '' }}"
+        href="{{ route('admin.balance-sheet') }}" onclick="closeSidebar()">
+        <i class="fas fa-balance-scale"></i>Balance Sheet
+      </a>
+      <a class="ni {{ request()->routeIs('admin.audit-report*') ? 'active' : '' }}"
+        href="{{ route('admin.audit-report') }}" onclick="closeSidebar()">
+        <i class="fas fa-clipboard-check"></i>Audit Report
+      </a>
       <a class="ni {{ request()->routeIs('admin.renewals-manage*') ? 'active' : '' }}"
   href="{{ route('admin.renewals-manage') }}" onclick="closeSidebar()">
   <i class="fas fa-sync-alt"></i>Renewals
