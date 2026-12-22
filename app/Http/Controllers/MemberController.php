@@ -999,7 +999,7 @@ class MemberController extends Controller
 public function certificateInfo()
 {
     $user    = auth()->user();
-    $profile = MemberProfile::with(['user', 'unit', 'district', 'state'])
+    $profile = MemberProfile::with(['user', 'unit', 'zone', 'district', 'state'])
                 ->where('user_id', $user->id)
                 ->first();
 
@@ -1016,15 +1016,15 @@ public function certificateInfo()
         $token    = substr(hash_hmac('sha256', (string) $profile->id, config('app.key')), 0, 16);
         $relative = 'certificates/certificate_' . $profile->id . '_' . $token . '.pdf';
 
-        $logoPath = public_path('fumma-logo.png');
-        $logo     = file_exists($logoPath)
-            ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath))
-            : null;
+        $setting = \App\Models\CertificateSetting::current();
+        $render  = $setting->resolveRenderData();
 
         $pdf = Pdf::loadView('certificates.membership', [
-    'profile' => $profile,
-    'logo'    => $logo,
-])->setPaper('a4', 'landscape');   // was 'portrait'
+            'profile' => $profile,
+            'logo'    => $render['logo'],
+            'setting' => $setting,
+            'sigs'    => $render['sigs'],
+        ])->setPaper('a4', 'landscape');
 
         // Saved fresh each time, so name/date changes always show on the certificate
         Storage::disk('public')->put($relative, $pdf->output());

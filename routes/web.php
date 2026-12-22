@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\AdvertisementManagementController;
 use App\Http\Controllers\Admin\RegistrationFeeController;
 use App\Http\Controllers\Admin\BalanceSheetController;
 use App\Http\Controllers\Admin\AuditReportController;
+use App\Http\Controllers\Admin\CertificateSettingController;
 
 Route::get('/storage/{path}', function (string $path) {
     $base = realpath(storage_path('app/public'));
@@ -267,6 +268,10 @@ Route::put('/monthly-fee', [AdminController::class, 'updateMonthlyFee'])->name('
 Route::get('/registration-fees', [RegistrationFeeController::class, 'index'])->name('registration-fees');
 Route::post('/registration-fees', [RegistrationFeeController::class, 'store'])->name('registration-fees.store');
 Route::delete('/registration-fees', [RegistrationFeeController::class, 'destroy'])->name('registration-fees.delete');
+
+        Route::get('/certificate-settings', [CertificateSettingController::class, 'index'])->name('certificate-settings');
+        Route::post('/certificate-settings', [CertificateSettingController::class, 'update'])->name('certificate-settings.update');
+        Route::get('/certificate-settings/preview', [CertificateSettingController::class, 'preview'])->name('certificate-settings.preview');
 
 Route::get('/expenses', [AdminController::class, 'expenses'])->name('expenses');
 Route::post('/expenses', [AdminController::class, 'storeExpense'])->name('expenses.store');

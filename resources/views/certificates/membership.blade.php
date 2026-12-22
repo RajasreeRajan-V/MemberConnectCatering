@@ -1,17 +1,12 @@
 @php
     $joined = \Carbon\Carbon::parse($profile->joined_date ?? now());
-
-    // Signatories: change names/titles here if they have changed
-    $sigs = [
-        ['name' => 'Tony Pulickal', 'title' => 'State President',          'dist' => 'Dist.: President',         'img' => 'sign-president.png'],
-        ['name' => 'Shaji Manhar',  'title' => 'State General Secretary',  'dist' => 'Dist.: General Secretary', 'img' => 'sign-secretary.png'],
-        ['name' => 'Rafi Puthoor',  'title' => 'State Treasurer',          'dist' => 'Dist.: Treasurer',         'img' => 'sign-treasurer.png'],
-    ];
-
-    $img = function ($path) {
-        $f = public_path($path);
-        return file_exists($f) ? 'data:image/png;base64,' . base64_encode(file_get_contents($f)) : null;
-    };
+    $sigs   = $sigs ?? [];
+    $associationName = $setting->association_name ?? 'CATERO MEMBER ASSOCIATION';
+    $placeParts = array_filter([
+        $profile->zone->name ?? null ? 'Zone: ' . $profile->zone->name : null,
+        $profile->unit->name ?? null ? 'Meghala: ' . $profile->unit->name : null,
+        $profile->district->name ?? null ? 'District: ' . $profile->district->name : null,
+    ]);
 @endphp
 <!DOCTYPE html>
 <html>
@@ -23,7 +18,7 @@
     body { font-family: 'DejaVu Serif', serif; color: #222; }
 
     /* A4 landscape = ~1122 x 793 px */
-    .page { position: absolute; top: 0; left: 0; width: 1122px; height: 790px; background: #ffffff; overflow: hidden; }
+    .page { position: relative; margin: 0 auto; width: 1122px; height: 790px; background: #ffffff; overflow: hidden; }
 
     /* ── thin gold guide lines (white area) ── */
     .line-top { position: absolute; top: 30px; left: 250px; width: 622px; border-top: 2px solid #d4a62a; }
@@ -46,8 +41,8 @@
 .memno span { color: #c1121f; font-size: 15px; letter-spacing: 0.5px; }
 
 /* logo */
-.logo { position: absolute; top: 28px; left: 0; right: 0; text-align: center; }
-.logo img { height: 80px; }
+.logo { position: absolute; top: 44px; left: 0; right: 0; text-align: center; }
+.logo img { height: 74px; }
 
     /* ── navy ribbon ── */
     .tail   { position: absolute; top: 154px; width: 100px; height: 52px; background: #0b1428; }
@@ -135,7 +130,7 @@
         </div>
 
         <div class="place">
-            Meghala: {{ $profile->unit->name ?? '' }} &nbsp;|&nbsp; District: {{ $profile->district->name ?? '' }}
+            {!! implode(' &nbsp;|&nbsp; ', array_map('e', $placeParts)) !!}
         </div>
     </div>
 
@@ -144,14 +139,16 @@
             @foreach($sigs as $s)
                 <td>
                     <div class="sig-img">
-                        @if($i = $img($s['img']))
-                            <img src="{{ $i }}">
+                        @if(!empty($s['img']))
+                            <img src="{{ $s['img'] }}">
                         @endif
                     </div>
                     <div class="sig-line"></div>
-                    <div class="sig-name">{{ $s['name'] }}</div>
-                    <div>{{ $s['title'] }}</div>
-                    <div class="sig-dist">{{ $s['dist'] }}</div>
+                    <div class="sig-name">{{ $s['name'] ?? '' }}</div>
+                    <div>{{ $s['title'] ?? '' }}</div>
+                    @if(!empty($s['dist']))
+                        <div class="sig-dist">{{ $s['dist'] }}</div>
+                    @endif
                 </td>
             @endforeach
         </tr>
@@ -177,7 +174,7 @@
     </div>
 
     <div class="assoc">
-        FURNITURE MANUFACTURERS &amp; MERCHANTS WELFARE ASSOCIATION
+        {{ strtoupper($associationName) }}
     </div>
 
 </div>

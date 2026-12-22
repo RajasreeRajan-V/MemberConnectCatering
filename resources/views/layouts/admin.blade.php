@@ -1072,6 +1072,10 @@
         href="{{ route('admin.bulk-import') }}" onclick="closeSidebar()">
         <i class="fas fa-file-csv"></i>Bulk Import
       </a>
+      <a class="ni {{ request()->routeIs('admin.certificate-settings*') ? 'active' : '' }}"
+        href="{{ route('admin.certificate-settings') }}" onclick="closeSidebar()">
+        <i class="fas fa-certificate"></i>Certificate
+      </a>
 
       <div class="ns">Content</div>
       <a class="ni {{ request()->routeIs('admin.news*') ? 'active' : '' }}" href="{{ route('admin.news') }}"
