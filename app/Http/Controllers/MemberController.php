@@ -150,9 +150,9 @@ class MemberController extends Controller
             ], 422);
         }
 
-        $fee = \App\Models\RegistrationFee::latest()->first();
-        $memberFeeAmount = $fee ? (float) $fee->amount : 2000.0;
-        $partnerFeeEach = $fee ? (float) ($fee->partner_amount ?? 1000.0) : 1000.0;
+        $fee = \App\Models\RegistrationFee::forZone($zone?->id);
+        $memberFeeAmount = $fee ? (float) $fee->amount : 0.0;
+        $partnerFeeEach = $fee ? (float) ($fee->partner_amount ?? 0.0) : 0.0;
 
         $partnersInput = ($request->input('has_partner') === '1' || !empty($request->partners))
             ? (array) $request->input('partners', [])

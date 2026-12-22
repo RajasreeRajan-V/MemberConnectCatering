@@ -224,9 +224,9 @@ class FeePaymentController extends Controller
             + $pendingSchemeDues->count()
             + ($regDue > 0 ? 1 : 0);
 
-        $regFeeConfig = \App\Models\RegistrationFee::latest()->first();
+        $regFeeConfig = \App\Models\RegistrationFee::forZone($profile->zone_id);
         $partnerCount = $profile->partners()->count();
-        $partnerFeeEach = $regFeeConfig ? (float) ($regFeeConfig->partner_amount ?? 1000) : 1000.0;
+        $partnerFeeEach = $regFeeConfig ? (float) ($regFeeConfig->partner_amount ?? 0) : 0.0;
 
         return ApiResponse::success([
             'summary' => [

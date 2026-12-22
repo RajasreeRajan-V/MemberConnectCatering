@@ -1109,6 +1109,10 @@
         href="{{ route('admin.monthly-fee') }}" onclick="closeSidebar()">
         <i class="fas fa-calendar-check"></i>Monthly Fee
       </a>
+      <a class="ni {{ request()->routeIs('admin.registration-fees*') ? 'active' : '' }}"
+        href="{{ route('admin.registration-fees') }}" onclick="closeSidebar()">
+        <i class="fas fa-rupee-sign"></i>Registration Fees
+      </a>
 
 
       <a class="ni {{ request()->routeIs('admin.expenses*') ? 'active' : '' }}"

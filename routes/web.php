@@ -21,6 +21,7 @@ use App\Http\Controllers\DistrictAdmin\DistrictRenewalController;
 use App\Http\Controllers\DistrictAdmin\DistrictAdminReportController;
 use App\Http\Controllers\Admin\AnnouncementManagementController;
 use App\Http\Controllers\Admin\AdvertisementManagementController;
+use App\Http\Controllers\Admin\RegistrationFeeController;
 
 Route::get('/storage/{path}', function (string $path) {
     $base = realpath(storage_path('app/public'));
@@ -261,6 +262,10 @@ Route::get('/renewals-manage/{id}/detail',  [RenewalController::class, 'detail']
 Route::get('/monthly-fee', [AdminController::class, 'monthlyFee'])->name('monthly-fee');
 Route::put('/monthly-fee', [AdminController::class, 'updateMonthlyFee'])->name('monthly-fee.update');
 
+Route::get('/registration-fees', [RegistrationFeeController::class, 'index'])->name('registration-fees');
+Route::post('/registration-fees', [RegistrationFeeController::class, 'store'])->name('registration-fees.store');
+Route::delete('/registration-fees', [RegistrationFeeController::class, 'destroy'])->name('registration-fees.delete');
+
 Route::get('/expenses', [AdminController::class, 'expenses'])->name('expenses');
 Route::post('/expenses', [AdminController::class, 'storeExpense'])->name('expenses.store');
 Route::post('/expenses/update', [AdminController::class, 'updateExpense'])->name('expenses.update');
@@ -410,6 +415,11 @@ Route::prefix('district-admin')
         Route::delete('/renewals-manage',          [DistrictRenewalController::class, 'destroy'])->name('renewals-manage.delete');
         Route::get('/renewals-manage/{id}/detail', [DistrictRenewalController::class, 'detail'])->name('renewals-manage.detail');
 
+        // ── REGISTRATION FEES ──
+        Route::get('/registration-fees', [RegistrationFeeController::class, 'index'])->name('registration-fees');
+        Route::post('/registration-fees', [RegistrationFeeController::class, 'store'])->name('registration-fees.store');
+        Route::delete('/registration-fees', [RegistrationFeeController::class, 'destroy'])->name('registration-fees.delete');
+
         // ── REPORTS ──
         Route::get('/reports',          [DistrictAdminReportController::class, 'index'])->name('reports');
         Route::get('/reports/preview',  [DistrictAdminReportController::class, 'preview'])->name('reports.preview');
@@ -528,6 +538,10 @@ Route::put('/other-fees/toggle', [UnitAdminController::class, 'toggleOtherFeeSta
 Route::delete('/other-fees', [UnitAdminController::class, 'deleteOtherFee'])->name('other-fees.delete');
 Route::get('/other-fees/{id}/detail', [UnitAdminController::class, 'otherFeeDetail'])->name('other-fees.detail');
 Route::get('/other-fees/{id}/payers', [UnitAdminController::class, 'otherFeePayers'])->name('other-fees.payers');
+
+Route::get('/registration-fees', [RegistrationFeeController::class, 'index'])->name('registration-fees');
+Route::post('/registration-fees', [RegistrationFeeController::class, 'store'])->name('registration-fees.store');
+Route::delete('/registration-fees', [RegistrationFeeController::class, 'destroy'])->name('registration-fees.delete');
 
 Route::get('/schemes', [UnitAdminController::class, 'schemes'])->name('schemes');
 Route::post('/schemes/store', [UnitAdminController::class, 'storeScheme'])->name('schemes.store');

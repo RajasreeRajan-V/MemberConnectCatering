@@ -441,6 +441,10 @@
    href="{{ route('unit-admin.other-fees') }}" onclick="closeSidebar()">
   <i class="fas fa-receipt"></i>Other Fees
 </a>
+<a class="ni {{ request()->routeIs('unit-admin.registration-fees*') ? 'active' : '' }}"
+   href="{{ route('unit-admin.registration-fees') }}" onclick="closeSidebar()">
+  <i class="fas fa-rupee-sign"></i>Registration Fees
+</a>
 
 <a class="ni {{ request()->routeIs('unit-admin.expenses*') ? 'active' : '' }}"
    href="{{ route('unit-admin.expenses') }}" onclick="closeSidebar()">

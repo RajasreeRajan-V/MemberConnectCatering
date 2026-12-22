@@ -452,6 +452,10 @@
          href="{{ route('district-admin.other-fees') }}" onclick="closeSidebar()">
         <i class="fas fa-receipt"></i>Other Fees
       </a>
+      <a class="ni {{ request()->routeIs('district-admin.registration-fees*') ? 'active' : '' }}"
+         href="{{ route('district-admin.registration-fees') }}" onclick="closeSidebar()">
+        <i class="fas fa-rupee-sign"></i>Registration Fees
+      </a>
       <a class="ni {{ request()->routeIs('district-admin.schemes*') ? 'active' : '' }}"
          href="{{ route('district-admin.schemes') }}" onclick="closeSidebar()">
         <i class="fas fa-piggy-bank"></i>Schemes

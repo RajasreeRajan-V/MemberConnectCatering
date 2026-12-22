@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\ApiResponse;
 use App\Models\MemberPartner;
 use App\Models\MemberProfile;
+use App\Models\RegistrationFee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -20,7 +21,8 @@ class MemberPartnerController extends Controller
             return ApiResponse::error('Member profile not found.', 404);
         }
 
-        $defaultFee = (float) ($profile->registrationFee?->partner_amount ?? 1000);
+        $zoneFee = RegistrationFee::forZone($profile->zone_id);
+        $defaultFee = (float) ($zoneFee?->partner_amount ?? $profile->registrationFee?->partner_amount ?? 0);
         $items = $profile->partners->map(fn ($p) => $this->formatPartner($p, $defaultFee))->values();
 
         return ApiResponse::success(['items' => $items], 'Partners fetched');
@@ -47,7 +49,8 @@ class MemberPartnerController extends Controller
             return ApiResponse::error('Member profile not found.', 404);
         }
 
-        $feeAmount = (float) ($profile->registrationFee?->partner_amount ?? 1000);
+        $zoneFee = RegistrationFee::forZone($profile->zone_id);
+        $feeAmount = (float) ($zoneFee?->partner_amount ?? $profile->registrationFee?->partner_amount ?? 0);
         $partnerCode = $this->generatePartnerId($profile);
 
         $partner = MemberPartner::create([
@@ -110,7 +113,8 @@ class MemberPartnerController extends Controller
             'joined_association_year' => $request->joined_association_year ?? $partner->joined_association_year,
         ]);
 
-        $defaultFee = (float) ($profile->registrationFee?->partner_amount ?? 1000);
+        $zoneFee = RegistrationFee::forZone($profile->zone_id);
+        $defaultFee = (float) ($zoneFee?->partner_amount ?? $profile->registrationFee?->partner_amount ?? 0);
 
         return ApiResponse::success(
             $this->formatPartner($partner->fresh(), $defaultFee),
